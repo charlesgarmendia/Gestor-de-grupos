@@ -1,5 +1,5 @@
 // Service Worker para PWA - Control de Guardias
-const CACHE_NAME = 'guardias-pwa-v1.0.0';
+const CACHE_NAME = 'guardias-pwa-v1.1.0';
 const urlsToCache = [
     '/',
     '/index.html',

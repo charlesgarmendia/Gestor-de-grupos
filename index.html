@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -14,9 +16,8 @@
     <meta name="description" content="Sistema avanzado de control y planificación de guardias">
     
     <!-- PWA Icons -->
-    <link rel="icon" href="gestor-logo-512.png" type="image/png">
-    <link rel="apple-touch-icon" href="gestor-logo-512.png">
-    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
     
     <!-- Service Worker -->
     <script>
@@ -51,32 +52,275 @@
             --verde: #43a047;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: var(--bg-principal); color: var(--texto-blanco); padding: 15px; }
-        header { text-align: center; padding: 15px 0; border-bottom: 2px solid var(--dorado); margin-bottom: 25px; }
-        header h1 { color: var(--dorado); font-size: 28px; text-transform: uppercase; letter-spacing: 3px; }
-        header p { color: var(--texto-gris); font-size: 14px; }
-        .contenedor { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1400px; margin: 0 auto; }
-        @media (min-width: 1024px) { .contenedor { grid-template-columns: 450px 1fr; } }
-        .panel-config, .panel-resultado { background-color: var(--bg-card); border: 1px solid var(--borde); border-radius: 12px; padding: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.7); height: fit-content; }
-        .panel-config h2, .panel-resultado h2 { color: var(--naranja); font-size: 18px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
-        .grupo-control { margin-bottom: 14px; }
-        .grupo-control label { display: block; color: var(--texto-gris); font-size: 12px; margin-bottom: 4px; font-weight: 600; }
-        .grupo-control input, .grupo-control select { width: 100%; padding: 10px; background-color: var(--bg-input); border: 1px solid var(--borde); border-radius: 6px; color: var(--texto-blanco); font-size: 13px; transition: border 0.3s; }
-        .grupo-control input:focus, .grupo-control select:focus { outline: none; border-color: var(--naranja); }
+        body { background-color: var(--bg-principal); color: var(--texto-blanco); padding: 15px; min-height: 100vh; }
         
-        .seccion-opcional { border: 1px dashed var(--borde); border-radius: 8px; padding: 12px; margin-bottom: 15px; background-color: rgba(255, 107, 0, 0.02); }
-        .seccion-opcional-titulo { font-size: 13px; color: var(--dorado); cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+        /* HEADER MEJORADO */
+        header { 
+            text-align: center; 
+            padding: 20px 0; 
+            border-bottom: 2px solid var(--dorado); 
+            margin-bottom: 25px;
+            position: relative;
+        }
+        header h1 { 
+            color: var(--dorado); 
+            font-size: 28px; 
+            text-transform: uppercase; 
+            letter-spacing: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        header p { color: var(--texto-gris); font-size: 14px; margin-top: 5px; }
+        
+        /* BOTÓN DE INSTALACIÓN PWA MEJORADO */
+        .pwa-install-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #1a1a1a, #2a2a2a);
+            border-bottom: 3px solid var(--dorado);
+            padding: 12px 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 999;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+            animation: slideDown 0.5s ease;
+        }
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .pwa-install-banner.visible { display: flex; }
+        .pwa-install-banner .info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+        .pwa-install-banner .info .icon {
+            font-size: 32px;
+        }
+        .pwa-install-banner .info .text {
+            font-size: 13px;
+            color: var(--texto-gris);
+        }
+        .pwa-install-banner .info .text strong {
+            color: var(--dorado);
+        }
+        .pwa-install-banner .acciones {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .pwa-install-banner .btn-instalar {
+            background: linear-gradient(45deg, var(--naranja), #e05e00);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .pwa-install-banner .btn-instalar:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(255, 107, 0, 0.4);
+        }
+        .pwa-install-banner .btn-cerrar-banner {
+            background: none;
+            border: none;
+            color: var(--texto-gris);
+            cursor: pointer;
+            font-size: 24px;
+            padding: 0 8px;
+            transition: 0.3s;
+        }
+        .pwa-install-banner .btn-cerrar-banner:hover {
+            color: var(--rojo);
+            transform: rotate(90deg);
+        }
+        
+        /* DASHBOARD MEJORADO */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        .dashboard-card {
+            background: var(--bg-card);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .dashboard-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--dorado);
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.15);
+        }
+        .dashboard-card .icono {
+            font-size: 32px;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .dashboard-card .titulo {
+            color: var(--texto-blanco);
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .dashboard-card .subtitulo {
+            color: var(--texto-gris);
+            font-size: 11px;
+            margin-top: 4px;
+        }
+        .dashboard-card .badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: var(--naranja);
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        
+        /* CONTENEDOR PRINCIPAL */
+        .contenedor { 
+            display: grid; 
+            grid-template-columns: 1fr; 
+            gap: 20px; 
+            max-width: 1400px; 
+            margin: 0 auto; 
+        }
+        @media (min-width: 1024px) { 
+            .contenedor { grid-template-columns: 450px 1fr; } 
+        }
+        
+        /* PANELES */
+        .panel-config, .panel-resultado { 
+            background-color: var(--bg-card); 
+            border: 1px solid var(--borde); 
+            border-radius: 12px; 
+            padding: 20px; 
+            box-shadow: 0 8px 25px rgba(0,0,0,0.7); 
+            height: fit-content; 
+        }
+        .panel-config h2, .panel-resultado h2 { 
+            color: var(--naranja); 
+            font-size: 18px; 
+            margin-bottom: 15px; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            border-bottom: 1px solid var(--borde);
+            padding-bottom: 10px;
+        }
+        
+        /* GRUPOS DE CONTROL */
+        .grupo-control { margin-bottom: 14px; }
+        .grupo-control label { 
+            display: block; 
+            color: var(--texto-gris); 
+            font-size: 12px; 
+            margin-bottom: 4px; 
+            font-weight: 600; 
+        }
+        .grupo-control input, .grupo-control select { 
+            width: 100%; 
+            padding: 10px; 
+            background-color: var(--bg-input); 
+            border: 1px solid var(--borde); 
+            border-radius: 6px; 
+            color: var(--texto-blanco); 
+            font-size: 13px; 
+            transition: border 0.3s; 
+        }
+        .grupo-control input:focus, .grupo-control select:focus { 
+            outline: none; 
+            border-color: var(--naranja); 
+        }
+        
+        /* SECCIÓN OPCIONAL */
+        .seccion-opcional { 
+            border: 1px dashed var(--borde); 
+            border-radius: 8px; 
+            padding: 12px; 
+            margin-bottom: 15px; 
+            background-color: rgba(255, 107, 0, 0.02); 
+        }
+        .seccion-opcional-titulo { 
+            font-size: 13px; 
+            color: var(--dorado); 
+            cursor: pointer; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-weight: bold; 
+        }
         .cuerpo-opcional { display: none; margin-top: 15px; }
         .cuerpo-opcional.abierto { display: block; }
         
-        .bloque-grupo-config { border: 1px solid #333; border-radius: 6px; padding: 10px; margin-bottom: 15px; background-color: rgba(0,0,0,0.3); position: relative; }
-        .bloque-grupo-config-titulo { font-size: 13px; color: var(--naranja); font-weight: bold; margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 3px; display: flex; justify-content: space-between; align-items: center; }
-        .bloque-grupo-config-titulo span { font-size: 12px; color: var(--texto-gris); font-weight: normal; }
-        .btn-grupo-accion { background: none; border: none; color: var(--texto-gris); cursor: pointer; font-size: 12px; padding: 4px 8px; border-radius: 4px; transition: 0.2s; }
+        /* BLOQUES DE GRUPOS */
+        .bloque-grupo-config { 
+            border: 1px solid #333; 
+            border-radius: 6px; 
+            padding: 10px; 
+            margin-bottom: 15px; 
+            background-color: rgba(0,0,0,0.3); 
+            position: relative; 
+        }
+        .bloque-grupo-config-titulo { 
+            font-size: 13px; 
+            color: var(--naranja); 
+            font-weight: bold; 
+            margin-bottom: 10px; 
+            border-bottom: 1px solid #333; 
+            padding-bottom: 3px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .bloque-grupo-config-titulo span { 
+            font-size: 12px; 
+            color: var(--texto-gris); 
+            font-weight: normal; 
+        }
+        .btn-grupo-accion { 
+            background: none; 
+            border: none; 
+            color: var(--texto-gris); 
+            cursor: pointer; 
+            font-size: 12px; 
+            padding: 4px 8px; 
+            border-radius: 4px; 
+            transition: 0.2s; 
+        }
         .btn-grupo-accion:hover { background: rgba(255,255,255,0.1); }
         .btn-grupo-accion.eliminar:hover { color: var(--rojo); background: rgba(229,57,53,0.2); }
         .btn-grupo-accion.editar:hover { color: var(--dorado); }
         
+        /* NOMBRES DINÁMICOS */
         .input-nombre-dinamico {
             display: flex;
             gap: 8px;
@@ -130,7 +374,7 @@
             transition: background 0.2s;
         }
         .btn-editar-nombre:hover { background: rgba(212, 175, 55, 0.2); }
-        .contenedor-nombres { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+        .contenedor-nombres { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
         .nombre-tag {
             display: inline-flex;
             align-items: center;
@@ -147,6 +391,7 @@
         .nombre-tag:hover { border-color: var(--dorado); }
         .nombre-tag .btn-eliminar-nombre { font-size: 14px; padding: 0 4px; }
         
+        /* BOTONES DE GESTIÓN */
         .btn-gestion-grupo {
             background: #2a2a2a;
             border: 1px solid var(--borde);
@@ -164,141 +409,392 @@
         .btn-gestion-grupo.agregar:hover { border-color: var(--verde); color: var(--verde); }
         .btn-gestion-grupo.eliminar:hover { border-color: var(--rojo); color: var(--rojo); }
         
-        button.btn-calcular { width: 100%; padding: 14px; background: linear-gradient(45deg, var(--naranja), #e05e00); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: transform 0.1s, box-shadow 0.3s; box-shadow: 0 4px 15px rgba(255, 107, 0, 0.3); }
-        button.btn-calcular:hover { transform: scale(1.02); box-shadow: 0 6px 20px rgba(255, 107, 0, 0.5); }
-        .resumen-distribucion { background: linear-gradient(135deg, #1e1e1e, #2a2a2a); border-left: 4px solid var(--dorado); padding: 15px; border-radius: 6px; margin-bottom: 20px; }
-        .item-grupo-resumen { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed #333; }
-        .btn-ver-personal { background: none; border: none; color: var(--naranja); cursor: pointer; font-size: 12px; text-decoration: underline; }
-        .contenedor-acciones-globales { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-        .btn-accion-secundario { background-color: var(--bg-input); border: 1px solid var(--borde); color: var(--texto-blanco); padding: 8px 14px; font-size: 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s, border-color 0.2s; }
-        .btn-accion-secundario:hover { background-color: #3a3a3a; border-color: var(--texto-gris); }
-        .tabla-responsiva { width: 100%; overflow-x: auto; margin-top: 15px; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
-        th { background-color: var(--bg-input); color: var(--dorado); padding: 12px; border-bottom: 2px solid var(--borde); }
+        /* BOTÓN CALCULAR */
+        button.btn-calcular { 
+            width: 100%; 
+            padding: 14px; 
+            background: linear-gradient(45deg, var(--naranja), #e05e00); 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: transform 0.1s, box-shadow 0.3s; 
+            box-shadow: 0 4px 15px rgba(255, 107, 0, 0.3); 
+        }
+        button.btn-calcular:hover { 
+            transform: scale(1.02); 
+            box-shadow: 0 6px 20px rgba(255, 107, 0, 0.5); 
+        }
+        
+        /* RESUMEN */
+        .resumen-distribucion { 
+            background: linear-gradient(135deg, #1e1e1e, #2a2a2a); 
+            border-left: 4px solid var(--dorado); 
+            padding: 15px; 
+            border-radius: 6px; 
+            margin-bottom: 20px; 
+        }
+        .item-grupo-resumen { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 6px 0; 
+            border-bottom: 1px dashed #333; 
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .btn-ver-personal { 
+            background: none; 
+            border: none; 
+            color: var(--naranja); 
+            cursor: pointer; 
+            font-size: 12px; 
+            text-decoration: underline; 
+        }
+        .contenedor-acciones-globales { 
+            display: flex; 
+            gap: 10px; 
+            margin-top: 12px; 
+            flex-wrap: wrap; 
+        }
+        .btn-accion-secundario { 
+            background-color: var(--bg-input); 
+            border: 1px solid var(--borde); 
+            color: var(--texto-blanco); 
+            padding: 8px 14px; 
+            font-size: 12px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 6px; 
+            transition: background 0.2s, border-color 0.2s; 
+        }
+        .btn-accion-secundario:hover { 
+            background-color: #3a3a3a; 
+            border-color: var(--texto-gris); 
+        }
+        
+        /* TABLA */
+        .tabla-responsiva { 
+            width: 100%; 
+            overflow-x: auto; 
+            margin-top: 15px; 
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            text-align: left; 
+            font-size: 13px; 
+        }
+        th { 
+            background-color: var(--bg-input); 
+            color: var(--dorado); 
+            padding: 12px; 
+            border-bottom: 2px solid var(--borde); 
+        }
         td { padding: 12px; border-bottom: 1px solid var(--borde); }
         tr:hover { background-color: rgba(255, 107, 0, 0.05); }
-        .badge-guardia { background-color: rgba(212, 175, 55, 0.2); color: var(--dorado); padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 12px; cursor: pointer; display: inline-block; }
+        .badge-guardia { 
+            background-color: rgba(212, 175, 55, 0.2); 
+            color: var(--dorado); 
+            padding: 4px 10px; 
+            border-radius: 4px; 
+            font-weight: bold; 
+            font-size: 12px; 
+            cursor: pointer; 
+            display: inline-block; 
+        }
         .badge-guardia:hover { background-color: rgba(212, 175, 55, 0.4); }
-        .badge-libre { background-color: rgba(255, 107, 0, 0.15); color: var(--naranja); padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .badge-libre { 
+            background-color: rgba(255, 107, 0, 0.15); 
+            color: var(--naranja); 
+            padding: 4px 10px; 
+            border-radius: 4px; 
+            font-weight: bold; 
+            font-size: 12px; 
+        }
         .badge-fecha { cursor: pointer; transition: all 0.2s; }
-        .badge-fecha:hover { background-color: rgba(212, 175, 55, 0.3); transform: scale(1.05); }
+        .badge-fecha:hover { 
+            background-color: rgba(212, 175, 55, 0.3); 
+            transform: scale(1.05); 
+        }
         
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 1000; padding: 10px; }
-        .modal-overlay.activo { opacity: 1; pointer-events: auto; }
-        .modal-contenedor { background-color: var(--bg-card); border: 1px solid var(--dorado); border-radius: 16px; width: 100%; max-width: 750px; padding: 25px; box-shadow: 0 15px 40px rgba(0,0,0,0.9); transform: translateY(-20px); transition: transform 0.3s ease; max-height: 90vh; overflow-y: auto; }
+        /* MODALES */
+        .modal-overlay { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0, 0, 0, 0.85); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            opacity: 0; 
+            pointer-events: none; 
+            transition: opacity 0.3s ease; 
+            z-index: 1000; 
+            padding: 10px; 
+        }
+        .modal-overlay.activo { 
+            opacity: 1; 
+            pointer-events: auto; 
+        }
+        .modal-contenedor { 
+            background-color: var(--bg-card); 
+            border: 1px solid var(--dorado); 
+            border-radius: 16px; 
+            width: 100%; 
+            max-width: 750px; 
+            padding: 25px; 
+            box-shadow: 0 15px 40px rgba(0,0,0,0.9); 
+            transform: translateY(-20px); 
+            transition: transform 0.3s ease; 
+            max-height: 90vh; 
+            overflow-y: auto; 
+        }
         .modal-overlay.activo .modal-contenedor { transform: translateY(0); }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--borde); padding-bottom: 10px; }
+        .modal-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 15px; 
+            border-bottom: 1px solid var(--borde); 
+            padding-bottom: 10px; 
+        }
         .modal-header h3 { color: var(--dorado); font-size: 20px; }
-        .btn-cerrar { background: none; border: none; color: var(--texto-gris); cursor: pointer; font-size: 24px; }
-        .calendario-mes-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-top: 8px; }
-        .dias-semana-etiqueta { font-weight: bold; color: var(--texto-gris); font-size: 10px; padding: 4px; }
-        .dia-celda { background-color: var(--bg-input); padding: 6px 0; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
-        .dia-celda:hover { transform: scale(1.08); box-shadow: 0 0 15px rgba(255,107,0,0.3); }
+        .btn-cerrar { 
+            background: none; 
+            border: none; 
+            color: var(--texto-gris); 
+            cursor: pointer; 
+            font-size: 24px; 
+            transition: 0.3s;
+        }
+        .btn-cerrar:hover { color: var(--rojo); transform: rotate(90deg); }
+        
+        /* CALENDARIO */
+        .calendario-mes-grid { 
+            display: grid; 
+            grid-template-columns: repeat(7, 1fr); 
+            gap: 4px; 
+            text-align: center; 
+            margin-top: 8px; 
+        }
+        .dias-semana-etiqueta { 
+            font-weight: bold; 
+            color: var(--texto-gris); 
+            font-size: 10px; 
+            padding: 4px; 
+        }
+        .dia-celda { 
+            background-color: var(--bg-input); 
+            padding: 6px 0; 
+            border-radius: 4px; 
+            font-size: 12px; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+        }
+        .dia-celda:hover { 
+            transform: scale(1.08); 
+            box-shadow: 0 0 15px rgba(255,107,0,0.3); 
+        }
         .dia-vacio { background: transparent; cursor: default; }
         .dia-vacio:hover { transform: none; box-shadow: none; }
         .dia-guardia { background-color: var(--verde-guardia) !important; color: white; font-weight: bold; }
         .dia-libre { background-color: var(--azul-libre) !important; color: white; }
-        .leyenda-modal { display: flex; gap: 15px; margin-top: 15px; font-size: 11px; justify-content: center; flex-wrap: wrap; }
+        .leyenda-modal { 
+            display: flex; 
+            gap: 15px; 
+            margin-top: 15px; 
+            font-size: 11px; 
+            justify-content: center; 
+            flex-wrap: wrap; 
+        }
         .lista-puestos-distribuidos { margin-top: 10px; }
-        .bloque-puesto { margin-bottom: 10px; background-color: var(--bg-input); padding: 10px; border-radius: 6px; border-left: 3px solid var(--naranja); }
-        .bloque-puesto-titulo { font-weight: bold; font-size: 13px; color: var(--dorado); margin-bottom: 4px; }
-        .bloque-puesto-nombres { font-size: 12px; color: var(--texto-blanco); word-break: break-word; }
+        .bloque-puesto { 
+            margin-bottom: 10px; 
+            background-color: var(--bg-input); 
+            padding: 10px; 
+            border-radius: 6px; 
+            border-left: 3px solid var(--naranja); 
+        }
+        .bloque-puesto-titulo { 
+            font-weight: bold; 
+            font-size: 13px; 
+            color: var(--dorado); 
+            margin-bottom: 4px; 
+        }
+        .bloque-puesto-nombres { 
+            font-size: 12px; 
+            color: var(--texto-blanco); 
+            word-break: break-word; 
+        }
         
-        .panel-herramientas { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; border-top: 1px solid var(--borde); padding-top: 15px; }
-        .btn-herramienta { background: #2a2a2a; border: 1px solid var(--borde); color: var(--texto-blanco); padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
-        .btn-herramienta:hover { background: #3d3d3d; border-color: var(--naranja); }
-        .panel-estadisticas { background: #1a1a1a; border-radius: 8px; padding: 12px; margin-top: 10px; border: 1px solid #2a2a2a; }
-        .estadistica-item { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; border-bottom: 1px dotted #222; }
-        .detalle-fecha-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+        /* ESTADÍSTICAS */
+        .panel-estadisticas { 
+            background: #1a1a1a; 
+            border-radius: 8px; 
+            padding: 12px; 
+            margin-top: 10px; 
+            border: 1px solid #2a2a2a; 
+        }
+        .estadistica-item { 
+            display: flex; 
+            justify-content: space-between; 
+            padding: 4px 0; 
+            font-size: 13px; 
+            border-bottom: 1px dotted #222; 
+        }
+        .detalle-fecha-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 15px; 
+            margin-top: 10px; 
+        }
         @media (max-width: 600px) { .detalle-fecha-grid { grid-template-columns: 1fr; } }
-        .card-detalle { background: var(--bg-input); padding: 15px; border-radius: 8px; border-left: 4px solid var(--dorado); }
+        .card-detalle { 
+            background: var(--bg-input); 
+            padding: 15px; 
+            border-radius: 8px; 
+            border-left: 4px solid var(--dorado); 
+        }
         .card-detalle h4 { color: var(--dorado); font-size: 14px; margin-bottom: 8px; }
         .card-detalle ul { list-style: none; padding: 0; }
         .card-detalle ul li { padding: 3px 0; font-size: 12px; border-bottom: 1px solid #333; }
         .card-detalle .total { font-weight: bold; color: var(--naranja); margin-top: 8px; }
-        .nombre-item { display: inline-block; background: #2a2a2a; padding: 2px 10px; border-radius: 4px; margin: 2px 4px 2px 0; font-size: 12px; border: 1px solid #444; }
+        .nombre-item { 
+            display: inline-block; 
+            background: #2a2a2a; 
+            padding: 2px 10px; 
+            border-radius: 4px; 
+            margin: 2px 4px 2px 0; 
+            font-size: 12px; 
+            border: 1px solid #444; 
+        }
         .nombre-item .btn-editar-nombre { font-size: 12px; padding: 0 2px; margin-left: 4px; }
         
-        .modal-editar-nombre input { width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--borde); border-radius: 6px; color: var(--texto-blanco); font-size: 14px; }
+        /* EDITAR NOMBRE */
+        .modal-editar-nombre input { 
+            width: 100%; 
+            padding: 10px; 
+            background: var(--bg-input); 
+            border: 1px solid var(--borde); 
+            border-radius: 6px; 
+            color: var(--texto-blanco); 
+            font-size: 14px; 
+        }
         .modal-editar-nombre input:focus { outline: none; border-color: var(--naranja); }
         
-        .pwa-install-banner {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: var(--bg-card);
-            border-top: 2px solid var(--dorado);
-            padding: 15px 20px;
-            display: none;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 999;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .pwa-install-banner.visible { display: flex; }
-        .pwa-install-banner p { font-size: 13px; color: var(--texto-gris); }
-        .pwa-install-banner .btn-instalar {
-            background: var(--naranja);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: 0.2s;
-        }
-        .pwa-install-banner .btn-instalar:hover { background: #e05e00; }
-        .pwa-install-banner .btn-cerrar-banner {
-            background: none;
-            border: none;
-            color: var(--texto-gris);
-            cursor: pointer;
-            font-size: 24px;
-        }
-        
+        /* RESPONSIVE */
         @media (max-width: 600px) {
             header h1 { font-size: 20px; }
             .panel-config, .panel-resultado { padding: 12px; }
             .contenedor-acciones-globales .btn-accion-secundario { font-size: 10px; padding: 6px 10px; }
+            .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
+            .pwa-install-banner .info .text { font-size: 11px; }
+            .pwa-install-banner .btn-instalar { padding: 8px 16px; font-size: 12px; }
         }
     </style>
 </head>
 <body>
 
+<!-- BANNER PWA MEJORADO -->
 <div class="pwa-install-banner" id="pwaBanner">
-    <p>📱 <strong>Instala esta aplicación</strong> para acceder sin conexión y desde tu escritorio</p>
-    <div style="display:flex; gap:10px; align-items:center;">
-        <button class="btn-instalar" onclick="instalarPWA()">Instalar</button>
+    <div class="info">
+        <span class="icon">📱</span>
+        <div class="text">
+            <strong>Instala esta aplicación</strong><br>
+            Acceso sin conexión y desde tu escritorio
+        </div>
+    </div>
+    <div class="acciones">
+        <button class="btn-instalar" onclick="instalarPWA()">
+            <span class="material-icons" style="font-size:18px;">download</span>
+            Instalar
+        </button>
         <button class="btn-cerrar-banner" onclick="cerrarBannerPWA()">×</button>
     </div>
 </div>
 
 <header>
-    <h1>📋 Suite Definitiva de Control de Guardias</h1>
+    <h1>
+        <span>📋</span>
+        Suite Definitiva de Control de Guardias
+    </h1>
     <p>Planificación Avanzada | Gestión de Personal | Reportes | Calendario | Exportación</p>
 </header>
+
+<!-- DASHBOARD MEJORADO -->
+<div class="dashboard-grid">
+    <div class="dashboard-card" onclick="abrirModalCalendario()">
+        <span class="icono">📅</span>
+        <div class="titulo">Calendario</div>
+        <div class="subtitulo">Ver planificación mensual</div>
+        <span class="badge" id="badgeDias">30</span>
+    </div>
+    <div class="dashboard-card" onclick="toggleOpcional()">
+        <span class="icono">👥</span>
+        <div class="titulo">Personal</div>
+        <div class="subtitulo">Gestionar integrantes</div>
+        <span class="badge" id="badgePersonal">0</span>
+    </div>
+    <div class="dashboard-card" onclick="abrirModalVerTodos()">
+        <span class="icono">📊</span>
+        <div class="titulo">Grupos</div>
+        <div class="subtitulo">Ver estructura completa</div>
+        <span class="badge" id="badgeGrupos">4</span>
+    </div>
+    <div class="dashboard-card" onclick="abrirPanelReportes()">
+        <span class="icono">📈</span>
+        <div class="titulo">Reportes</div>
+        <div class="subtitulo">Estadísticas y PDF</div>
+    </div>
+</div>
 
 <div class="contenedor">
     <aside class="panel-config">
         <h2><span class="material-icons">settings</span> Configuración</h2>
-        <div class="grupo-control"><label for="fechaInicio">📅 Fecha de Inicio del Rol</label><input type="date" id="fechaInicio"></div>
+        <div class="grupo-control">
+            <label for="fechaInicio">📅 Fecha de Inicio del Rol</label>
+            <input type="date" id="fechaInicio">
+        </div>
         <div class="grupo-control">
             <label>👥 Gestión de Grupos</label>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="btn-gestion-grupo agregar" onclick="agregarGrupo()"><span class="material-icons" style="font-size:16px;">add</span> Agregar Grupo</button>
-                <button class="btn-gestion-grupo" onclick="renombrarGrupo()"><span class="material-icons" style="font-size:16px;">edit</span> Renombrar</button>
+                <button class="btn-gestion-grupo agregar" onclick="agregarGrupo()">
+                    <span class="material-icons" style="font-size:16px;">add</span> Agregar Grupo
+                </button>
+                <button class="btn-gestion-grupo" onclick="renombrarGrupo()">
+                    <span class="material-icons" style="font-size:16px;">edit</span> Renombrar
+                </button>
             </div>
         </div>
-        <div class="grupo-control"><label for="totalPersonal">🧑‍💼 Total Personal (Genérico)</label><input type="number" id="totalPersonal" value="69" min="1"></div>
-        <div class="grupo-control"><label for="tipoJornada">⏰ Tipo de Jornada</label>
-            <select id="tipoJornada"><option value="24">Guardia de 24 Horas</option><option value="12">Turnos de 12 Horas</option><option value="8">Turnos de 8 Horas</option></select>
+        <div class="grupo-control">
+            <label for="totalPersonal">🧑‍💼 Total Personal (Genérico)</label>
+            <input type="number" id="totalPersonal" value="69" min="1">
         </div>
-        <div class="grupo-control"><label for="diasLibres">🗓️ Días Libres Estimados (Ciclo)</label><input type="number" id="diasLibres" value="3" min="0"></div>
+        <div class="grupo-control">
+            <label for="tipoJornada">⏰ Tipo de Jornada</label>
+            <select id="tipoJornada">
+                <option value="24">Guardia de 24 Horas</option>
+                <option value="12">Turnos de 12 Horas</option>
+                <option value="8">Turnos de 8 Horas</option>
+            </select>
+        </div>
+        <div class="grupo-control">
+            <label for="diasLibres">🗓️ Días Libres Estimados (Ciclo)</label>
+            <input type="number" id="diasLibres" value="3" min="0">
+        </div>
         
         <div class="seccion-opcional">
-            <div class="seccion-opcional-titulo" onclick="toggleOpcional()"><span>📝 Asignar Nombres por Grupo y Puesto</span><span class="material-icons" id="iconoOpcional">expand_more</span></div>
+            <div class="seccion-opcional-titulo" onclick="toggleOpcional()">
+                <span>📝 Asignar Nombres por Grupo y Puesto</span>
+                <span class="material-icons" id="iconoOpcional">expand_more</span>
+            </div>
             <div class="cuerpo-opcional" id="cuerpoOpcional">
                 <p style="font-size:11px; color:var(--texto-gris); margin-bottom:12px;">
                     Agrega nombres individualmente con el botón <strong style="color:var(--naranja);">+</strong>. 
@@ -307,82 +803,146 @@
                 <div id="contenedorCamposGrupos"></div>
             </div>
         </div>
+        
         <button class="btn-calcular" onclick="procesarDistribucion()">⚡ Generar Planificación Completa</button>
-
-        <div class="panel-herramientas">
-            <button class="btn-herramienta" onclick="abrirPanelReportes()"><span class="material-icons">assessment</span> Reportes</button>
-            <button class="btn-herramienta" onclick="abrirPanelEstadisticas()"><span class="material-icons">bar_chart</span> Estadísticas</button>
-            <button class="btn-herramienta" onclick="abrirPanelBackup()"><span class="material-icons">backup</span> Backup</button>
-            <button class="btn-herramienta" onclick="exportarExcel(true)" style="border-color: var(--dorado);"><span class="material-icons">table_chart</span> Exportar Excel</button>
-            <button class="btn-herramienta" onclick="exportarPDF()" style="border-color: #ff4444;"><span class="material-icons">picture_as_pdf</span> Exportar PDF</button>
-            <button class="btn-herramienta" onclick="exportarEstadisticas()" style="border-color: #2196f3;"><span class="material-icons">download</span> Descargar Stats</button>
-        </div>
     </aside>
 
     <main class="panel-resultado">
         <h2><span class="material-icons">calendar_month</span> Distribución y Roles</h2>
-        <div id="resumenDistribucion" class="resumen-distribucion"><p>⚙️ Configura los parámetros y presiona <strong>"Generar Planificación Completa"</strong>.</p></div>
+        <div id="resumenDistribucion" class="resumen-distribucion">
+            <p>⚙️ Configura los parámetros y presiona <strong>"Generar Planificación Completa"</strong>.</p>
+        </div>
         <div class="tabla-responsiva">
-            <table id="tablaCalendario"><thead><tr><th>Fecha / Día</th><th>Grupo de Guardia</th><th>Personal Activo</th><th>Grupos Libres</th></tr></thead><tbody></tbody></table>
+            <table id="tablaCalendario">
+                <thead>
+                    <tr>
+                        <th>Fecha / Día</th>
+                        <th>Grupo de Guardia</th>
+                        <th>Personal Activo</th>
+                        <th>Grupos Libres</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
         </div>
     </main>
 </div>
 
 <!-- MODALES -->
-<div class="modal-overlay" id="modalCalendario"><div class="modal-contenedor">
-    <div class="modal-header"><h3 id="modalTitulo">Calendario Mensual</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
-    <div id="modalSubtitulo" style="color: var(--texto-gris); font-size: 13px; margin-bottom: 12px;"></div>
-    <div class="calendario-mes-grid"><div class="dias-semana-etiqueta">Do</div><div class="dias-semana-etiqueta">Lu</div><div class="dias-semana-etiqueta">Ma</div><div class="dias-semana-etiqueta">Mi</div><div class="dias-semana-etiqueta">Ju</div><div class="dias-semana-etiqueta">Vi</div><div class="dias-semana-etiqueta">Sá</div></div>
-    <div class="calendario-mes-grid" id="gridCalendarioMensual"></div>
-    <div class="leyenda-modal"><div style="display:flex; align-items:center; gap:5px;"><div style="width:12px; height:12px; background:var(--verde-guardia); border-radius:2px;"></div><span>Guardia</span></div><div style="display:flex; align-items:center; gap:5px;"><div style="width:12px; height:12px; background:var(--azul-libre); border-radius:2px;"></div><span>Libre</span></div></div>
-    <div class="seccion-separador-modal"><h4 style="color: var(--naranja); font-size: 14px; margin-bottom: 10px;">👤 Personal del Grupo</h4><div class="lista-puestos-distribuidos" id="contenedorListaPersonalIndividual"></div></div>
-</div></div>
-
-<div class="modal-overlay" id="modalVerTodos"><div class="modal-contenedor" style="max-width: 700px;">
-    <div class="modal-header"><h3>📊 Estructura General de Todos los Grupos</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
-    <div id="contenedorTodosLosGrupos" style="display: flex; flex-direction: column; gap: 15px;"></div>
-</div></div>
-
-<div class="modal-overlay" id="modalReportes"><div class="modal-contenedor" style="max-width: 750px;">
-    <div class="modal-header"><h3>📈 Panel de Reportes</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
-    <div id="contenidoReportes" style="font-size:13px; line-height:1.6;"></div>
-</div></div>
-
-<div class="modal-overlay" id="modalEstadisticas"><div class="modal-contenedor" style="max-width: 850px;">
-    <div class="modal-header"><h3>📊 Estadísticas de la Planificación</h3>
-        <div style="display:flex; gap:8px;">
-            <button class="btn-accion-secundario" onclick="exportarEstadisticas()" style="border-color:#2196f3;"><span class="material-icons" style="font-size:16px;">download</span> Descargar</button>
+<div class="modal-overlay" id="modalCalendario">
+    <div class="modal-contenedor">
+        <div class="modal-header">
+            <h3 id="modalTitulo">Calendario Mensual</h3>
             <button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button>
         </div>
-    </div>
-    <div id="contenidoEstadisticas" class="panel-estadisticas"></div>
-</div></div>
-
-<div class="modal-overlay" id="modalBackup"><div class="modal-contenedor" style="max-width: 600px;">
-    <div class="modal-header"><h3>💾 Backup y Restauración</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
-    <div style="display:flex; flex-direction:column; gap:15px;">
-        <button class="btn-accion-secundario" onclick="backupDatos()" style="justify-content:center; width:100%; padding:12px; background:#2a2a2a;"><span class="material-icons">download</span> Descargar Backup (JSON)</button>
-        <div><label style="color:var(--texto-gris); font-size:13px;">Restaurar Backup</label><input type="file" id="fileInputBackup" accept=".json" style="width:100%; padding:8px; background:var(--bg-input); border:1px solid var(--borde); border-radius:6px; color:white;" onchange="restaurarBackup(event)"></div>
-        <p style="color:var(--texto-gris); font-size:11px;">El backup incluye: grupos, personal asignado, fechas, y configuración.</p>
-    </div>
-</div></div>
-
-<div class="modal-overlay" id="modalDetalleFecha"><div class="modal-contenedor" style="max-width: 850px;">
-    <div class="modal-header"><h3 id="modalDetalleTitulo">📅 Detalle de la Fecha</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
-    <div id="contenidoDetalleFecha"></div>
-</div></div>
-
-<div class="modal-overlay" id="modalEditarNombre"><div class="modal-contenedor" style="max-width: 450px;">
-    <div class="modal-header"><h3>✏️ Editar Nombre</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
-    <div class="modal-editar-nombre">
-        <label style="color:var(--texto-gris); font-size:13px;">Nombre actual: <span id="nombreActual" style="color:var(--texto-blanco);"></span></label>
-        <input type="text" id="inputNuevoNombre" placeholder="Ingrese el nuevo nombre..." style="margin-top:10px;">
-        <div style="display:flex; gap:10px; margin-top:15px;">
-            <button class="btn-calcular" onclick="guardarEdicionNombre()" style="width:auto; padding:10px 25px;">Guardar</button>
-            <button class="btn-accion-secundario" onclick="cerrarModals()" style="width:auto;">Cancelar</button>
+        <div id="modalSubtitulo" style="color: var(--texto-gris); font-size: 13px; margin-bottom: 12px;"></div>
+        <div class="calendario-mes-grid">
+            <div class="dias-semana-etiqueta">Do</div>
+            <div class="dias-semana-etiqueta">Lu</div>
+            <div class="dias-semana-etiqueta">Ma</div>
+            <div class="dias-semana-etiqueta">Mi</div>
+            <div class="dias-semana-etiqueta">Ju</div>
+            <div class="dias-semana-etiqueta">Vi</div>
+            <div class="dias-semana-etiqueta">Sá</div>
+        </div>
+        <div class="calendario-mes-grid" id="gridCalendarioMensual"></div>
+        <div class="leyenda-modal">
+            <div style="display:flex; align-items:center; gap:5px;">
+                <div style="width:12px; height:12px; background:var(--verde-guardia); border-radius:2px;"></div>
+                <span>Guardia</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:5px;">
+                <div style="width:12px; height:12px; background:var(--azul-libre); border-radius:2px;"></div>
+                <span>Libre</span>
+            </div>
+        </div>
+        <div class="seccion-separador-modal">
+            <h4 style="color: var(--naranja); font-size: 14px; margin-bottom: 10px;">👤 Personal del Grupo</h4>
+            <div class="lista-puestos-distribuidos" id="contenedorListaPersonalIndividual"></div>
         </div>
     </div>
-</div></div>
+</div>
+
+<div class="modal-overlay" id="modalVerTodos">
+    <div class="modal-contenedor" style="max-width: 700px;">
+        <div class="modal-header">
+            <h3>📊 Estructura General de Todos los Grupos</h3>
+            <button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button>
+        </div>
+        <div id="contenedorTodosLosGrupos" style="display: flex; flex-direction: column; gap: 15px;"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalReportes">
+    <div class="modal-contenedor" style="max-width: 750px;">
+        <div class="modal-header">
+            <h3>📈 Panel de Reportes</h3>
+            <button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button>
+        </div>
+        <div id="contenidoReportes" style="font-size:13px; line-height:1.6;"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalEstadisticas">
+    <div class="modal-contenedor" style="max-width: 850px;">
+        <div class="modal-header">
+            <h3>📊 Estadísticas de la Planificación</h3>
+            <div style="display:flex; gap:8px;">
+                <button class="btn-accion-secundario" onclick="exportarEstadisticas()" style="border-color:#2196f3;">
+                    <span class="material-icons" style="font-size:16px;">download</span> Descargar
+                </button>
+                <button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button>
+            </div>
+        </div>
+        <div id="contenidoEstadisticas" class="panel-estadisticas"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalBackup">
+    <div class="modal-contenedor" style="max-width: 600px;">
+        <div class="modal-header">
+            <h3>💾 Backup y Restauración</h3>
+            <button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:15px;">
+            <button class="btn-accion-secundario" onclick="backupDatos()" style="justify-content:center; width:100%; padding:12px; background:#2a2a2a;">
+                <span class="material-icons">download</span> Descargar Backup (JSON)
+            </button>
+            <div>
+                <label style="color:var(--texto-gris); font-size:13px;">Restaurar Backup</label>
+                <input type="file" id="fileInputBackup" accept=".json" style="width:100%; padding:8px; background:var(--bg-input); border:1px solid var(--borde); border-radius:6px; color:white;" onchange="restaurarBackup(event)">
+            </div>
+            <p style="color:var(--texto-gris); font-size:11px;">El backup incluye: grupos, personal asignado, fechas, y configuración.</p>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalDetalleFecha">
+    <div class="modal-contenedor" style="max-width: 850px;">
+        <div class="modal-header">
+            <h3 id="modalDetalleTitulo">📅 Detalle de la Fecha</h3>
+            <button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button>
+        </div>
+        <div id="contenidoDetalleFecha"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalEditarNombre">
+    <div class="modal-contenedor" style="max-width: 450px;">
+        <div class="modal-header">
+            <h3>✏️ Editar Nombre</h3>
+            <button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button>
+        </div>
+        <div class="modal-editar-nombre">
+            <label style="color:var(--texto-gris); font-size:13px;">Nombre actual: <span id="nombreActual" style="color:var(--texto-blanco);"></span></label>
+            <input type="text" id="inputNuevoNombre" placeholder="Ingrese el nuevo nombre..." style="margin-top:10px;">
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn-calcular" onclick="guardarEdicionNombre()" style="width:auto; padding:10px 25px;">Guardar</button>
+                <button class="btn-accion-secundario" onclick="cerrarModals()" style="width:auto;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
     // ============ VARIABLES GLOBALES ============
@@ -407,18 +967,104 @@
     let nombresPorPuesto = {};
     let gruposActivos = [];
 
-    document.getElementById('fechaInicio').valueAsDate = new Date();
-    inicializarGrupos();
+    // ============ LOCAL STORAGE ============
+    function guardarEnLocalStorage() {
+        try {
+            const data = {
+                gruposGlobales,
+                fechasCalculadas,
+                gruposActivos,
+                nombresPorPuesto,
+                contadorGrupos,
+                config: {
+                    totalPersonal: document.getElementById('totalPersonal').value,
+                    tipoJornada: document.getElementById('tipoJornada').value,
+                    fechaInicio: document.getElementById('fechaInicio').value,
+                    diasLibres: document.getElementById('diasLibres').value
+                }
+            };
+            localStorage.setItem('controlGuardiasData', JSON.stringify(data));
+        } catch (e) {
+            console.error('Error guardando en localStorage:', e);
+        }
+    }
+
+    function cargarDesdeLocalStorage() {
+        try {
+            const data = localStorage.getItem('controlGuardiasData');
+            if (!data) return false;
+            
+            const parsed = JSON.parse(data);
+            
+            if (parsed.gruposActivos) {
+                gruposActivos = parsed.gruposActivos;
+                contadorGrupos = parsed.contadorGrupos || gruposActivos.length;
+            }
+            
+            if (parsed.nombresPorPuesto) {
+                nombresPorPuesto = parsed.nombresPorPuesto;
+            }
+            
+            if (parsed.gruposGlobales && parsed.gruposGlobales.length > 0) {
+                gruposGlobales = parsed.gruposGlobales;
+            }
+            
+            if (parsed.fechasCalculadas && parsed.fechasCalculadas.length > 0) {
+                fechasCalculadas = parsed.fechasCalculadas;
+            }
+            
+            if (parsed.config) {
+                if (parsed.config.totalPersonal) document.getElementById('totalPersonal').value = parsed.config.totalPersonal;
+                if (parsed.config.tipoJornada) document.getElementById('tipoJornada').value = parsed.config.tipoJornada;
+                if (parsed.config.fechaInicio) document.getElementById('fechaInicio').value = parsed.config.fechaInicio;
+                if (parsed.config.diasLibres) document.getElementById('diasLibres').value = parsed.config.diasLibres;
+            }
+            
+            return true;
+        } catch (e) {
+            console.error('Error cargando desde localStorage:', e);
+            return false;
+        }
+    }
 
     // ============ INICIALIZACIÓN ============
-    function inicializarGrupos() {
-        const numInicial = 4;
-        gruposActivos = [];
-        for (let i = 0; i < numInicial; i++) {
-            gruposActivos.push({ id: i, nombre: `Grupo ${String.fromCharCode(65 + i)}` });
+    function inicializar() {
+        document.getElementById('fechaInicio').valueAsDate = new Date();
+        
+        const cargado = cargarDesdeLocalStorage();
+        
+        if (!cargado || gruposActivos.length === 0) {
+            const numInicial = 4;
+            gruposActivos = [];
+            for (let i = 0; i < numInicial; i++) {
+                gruposActivos.push({ id: i, nombre: `Grupo ${String.fromCharCode(65 + i)}` });
+            }
+            contadorGrupos = numInicial;
         }
-        contadorGrupos = numInicial;
+        
         generarCamposPersonalOpcional();
+        
+        for (let key in nombresPorPuesto) {
+            actualizarVistaNombres(key);
+            actualizarContadorGrupo(key);
+        }
+        
+        if (gruposGlobales.length > 0 && fechasCalculadas.length > 0) {
+            actualizarResumenYTabla();
+        }
+        
+        actualizarBadges();
+        guardarEnLocalStorage();
+    }
+
+    // ============ ACTUALIZAR BADGES ============
+    function actualizarBadges() {
+        document.getElementById('badgeGrupos').textContent = gruposActivos.length;
+        document.getElementById('badgeDias').textContent = fechasCalculadas.length || '30';
+        
+        let totalPersonal = 0;
+        gruposGlobales.forEach(g => { totalPersonal += g.cantidad || 0; });
+        document.getElementById('badgePersonal').textContent = totalPersonal || 0;
     }
 
     // ============ GESTIÓN DE GRUPOS ============
@@ -427,7 +1073,8 @@
         gruposActivos.push({ id: contadorGrupos, nombre: `Grupo ${letra}` });
         contadorGrupos++;
         generarCamposPersonalOpcional();
-        document.getElementById('numGrupos').value = gruposActivos.length;
+        actualizarBadges();
+        guardarEnLocalStorage();
     }
 
     function eliminarGrupo(index) {
@@ -436,7 +1083,8 @@
         gruposActivos.splice(index, 1);
         gruposActivos.forEach((g, i) => g.id = i);
         generarCamposPersonalOpcional();
-        document.getElementById('numGrupos').value = gruposActivos.length;
+        actualizarBadges();
+        guardarEnLocalStorage();
     }
 
     function renombrarGrupo() {
@@ -449,6 +1097,7 @@
         if (nuevoNombre && nuevoNombre.trim()) {
             gruposActivos[num].nombre = nuevoNombre.trim();
             generarCamposPersonalOpcional();
+            guardarEnLocalStorage();
         }
     }
 
@@ -457,6 +1106,7 @@
         if (nuevoNombre && nuevoNombre.trim()) {
             gruposActivos[index].nombre = nuevoNombre.trim();
             generarCamposPersonalOpcional();
+            guardarEnLocalStorage();
         }
     }
 
@@ -471,7 +1121,6 @@
     function generarCamposPersonalOpcional() {
         const contenedor = document.getElementById('contenedorCamposGrupos');
         contenedor.innerHTML = '';
-        nombresPorPuesto = {};
 
         gruposActivos.forEach((grupo, i) => {
             let htmlBloque = `
@@ -488,7 +1137,8 @@
             
             puestosDisponibles.forEach(puesto => {
                 const key = `${i}_${puesto.id}`;
-                nombresPorPuesto[key] = [];
+                if (!nombresPorPuesto[key]) nombresPorPuesto[key] = [];
+                
                 htmlBloque += `
                     <div style="margin-bottom:10px; border-left: 2px solid #444; padding-left: 10px;">
                         <label style="color:var(--texto-gris); font-size:12px; font-weight:600;">${puesto.etiqueta}</label>
@@ -504,6 +1154,12 @@
             htmlBloque += `</div>`;
             contenedor.insertAdjacentHTML('beforeend', htmlBloque);
         });
+        
+        // Actualizar vistas
+        for (let key in nombresPorPuesto) {
+            actualizarVistaNombres(key);
+            actualizarContadorGrupo(key);
+        }
     }
 
     // ============ GESTIÓN DE NOMBRES ============
@@ -517,6 +1173,8 @@
         input.value = '';
         actualizarVistaNombres(key);
         actualizarContadorGrupo(key);
+        guardarEnLocalStorage();
+        actualizarBadges();
     }
 
     function eliminarNombre(key, index) {
@@ -524,6 +1182,8 @@
         nombresPorPuesto[key].splice(index, 1);
         actualizarVistaNombres(key);
         actualizarContadorGrupo(key);
+        guardarEnLocalStorage();
+        actualizarBadges();
     }
 
     function editarNombre(key, index) {
@@ -548,6 +1208,8 @@
         actualizarContadorGrupo(editandoNombre.key);
         cerrarModals();
         editandoNombre = null;
+        guardarEnLocalStorage();
+        actualizarBadges();
     }
 
     function actualizarVistaNombres(key) {
@@ -640,10 +1302,29 @@
         }
 
         fechasCalculadas = [];
+        actualizarResumenYTabla();
+        guardarEnLocalStorage();
+        actualizarBadges();
+    }
+
+    function actualizarResumenYTabla() {
+        const numGrupos = gruposGlobales.length;
+        if (numGrupos === 0) return;
+        
+        const fechaStr = document.getElementById('fechaInicio').value;
+        let fechaIteracion = fechaStr ? new Date(fechaStr + 'T00:00:00') : new Date();
         
         let resumenHTML = `<h3>📋 Distribución por Grupos</h3>`;
         gruposGlobales.forEach(g => {
-            resumenHTML += `<div class="item-grupo-resumen"><span><span style="color:var(--dorado)">●</span> <strong>${g.nombre}:</strong> ${g.cantidad} integrantes asignados.</span><button class="btn-ver-personal" onclick="abrirDetalleGrupo(${g.id})">Ver e Historial</button></div>`;
+            resumenHTML += `<div class="item-grupo-resumen">
+                <span><span style="color:var(--dorado)">●</span> <strong>${g.nombre}:</strong> ${g.cantidad} integrantes asignados.</span>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-ver-personal" onclick="abrirDetalleGrupo(${g.id})">Ver e Historial</button>
+                    <button class="btn-accion-secundario" onclick="exportarEstructuraPDF()" style="font-size:10px; padding:4px 8px; border-color: var(--dorado); color: var(--dorado);">
+                        <span class="material-icons" style="font-size:14px;">picture_as_pdf</span> PDF
+                    </button>
+                </div>
+            </div>`;
         });
         resumenHTML += `<div class="contenedor-acciones-globales">
             <button class="btn-accion-secundario" onclick="abrirModalVerTodos()"><span class="material-icons" style="font-size:16px;">groups</span> Ver Todos los Grupos</button>
@@ -654,7 +1335,7 @@
 
         const tbody = document.querySelector('#tablaCalendario tbody');
         tbody.innerHTML = '';
-        let fechaIteracion = fechaStr ? new Date(fechaStr + 'T00:00:00') : new Date();
+        fechasCalculadas = [];
         
         for (let dia = 0; dia < 30; dia++) {
             let indiceGuardia = dia % numGrupos;
@@ -685,6 +1366,49 @@
         }
 
         historialBackup.push({ fecha: new Date().toISOString(), data: JSON.stringify(gruposGlobales) });
+    }
+
+    // ============ EXPORTAR ESTRUCTURA EN PDF ============
+    function exportarEstructuraPDF() {
+        if(gruposGlobales.length === 0) { alert("Debe generar la distribución antes de exportar."); return; }
+        
+        let contenido = document.createElement('div');
+        contenido.style.padding = '20px';
+        contenido.style.background = 'white';
+        contenido.style.color = 'black';
+        contenido.style.fontFamily = 'Arial, sans-serif';
+        
+        let html = `<h1 style="text-align:center; color:#d4af37;">📋 Estructura de Grupos y Personal</h1>
+            <p style="text-align:center;">Fecha de generación: ${new Date().toLocaleDateString('es-ES')}</p>
+            <hr style="border:1px solid #d4af37; margin: 15px 0;">`;
+        
+        gruposGlobales.forEach(g => {
+            html += `<h2 style="color:#ff6b00; margin-top:15px;">${g.nombre} (${g.cantidad} integrantes)</h2>`;
+            let tienePersonal = false;
+            for(let puesto in g.integrantes) {
+                if(g.integrantes[puesto].length > 0) {
+                    tienePersonal = true;
+                    html += `<p><strong style="color:#d4af37;">${puesto}:</strong> ${g.integrantes[puesto].join(', ')}</p>`;
+                }
+            }
+            if(!tienePersonal) {
+                html += `<p style="color:#999;">Sin personal asignado</p>`;
+            }
+            html += `<hr style="border:1px solid #eee; margin:10px 0;">`;
+        });
+        
+        html += `<p style="text-align:center; color:#999; font-size:11px; margin-top:20px;">Documento generado por Suite Definitiva de Control de Guardias</p>`;
+        contenido.innerHTML = html;
+        document.body.appendChild(contenido);
+        
+        html2pdf().from(contenido).set({
+            margin: 10,
+            filename: `Estructura_Grupos_${new Date().toISOString().slice(0,10)}.pdf`,
+            html2canvas: { scale: 2, letterRendering: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).save().then(() => {
+            document.body.removeChild(contenido);
+        });
     }
 
     // ============ VER DETALLE DE FECHA ============
@@ -767,6 +1491,11 @@
     }
 
     // ============ FUNCIONES DE MODALES ============
+    function abrirModalCalendario() {
+        if(gruposGlobales.length === 0) { alert("Primero debes generar una planificación."); return; }
+        abrirDetalleGrupo(0);
+    }
+
     function abrirDetalleGrupo(grupoId) {
         if (gruposGlobales.length === 0 || grupoId === undefined) return;
         const grupoSeleccionado = gruposGlobales[grupoId];
@@ -860,6 +1589,16 @@
             let grupo = gruposGlobales.find(g => g.id === f.grupoGuardiaId);
             html += `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #222; padding:3px 0; font-size:12px;"><span>${f.fechaTexto}</span><span style="color:var(--dorado);">${grupo ? grupo.nombre : '--'} (${f.personalActivo} activos)</span></div>`;
         });
+        html += `
+            <div style="margin-top:15px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn-accion-secundario" onclick="exportarEstructuraPDF()" style="border-color: var(--dorado); color: var(--dorado);">
+                    <span class="material-icons" style="font-size:16px;">picture_as_pdf</span> Descargar Estructura (PDF)
+                </button>
+                <button class="btn-accion-secundario" onclick="abrirPanelEstadisticas()" style="border-color: #2196f3;">
+                    <span class="material-icons" style="font-size:16px;">bar_chart</span> Ver Estadísticas
+                </button>
+            </div>
+        `;
         document.getElementById('contenidoReportes').innerHTML = html;
         document.getElementById('modalReportes').classList.add('activo');
     }
@@ -1010,11 +1749,12 @@
             fechas: fechasCalculadas,
             gruposActivos: gruposActivos,
             nombresPorPuesto: nombresPorPuesto,
+            contadorGrupos: contadorGrupos,
             config: {
-                numGrupos: gruposActivos.length,
                 totalPersonal: document.getElementById('totalPersonal').value,
                 tipoJornada: document.getElementById('tipoJornada').value,
-                fechaInicio: document.getElementById('fechaInicio').value
+                fechaInicio: document.getElementById('fechaInicio').value,
+                diasLibres: document.getElementById('diasLibres').value
             },
             timestamp: new Date().toISOString()
         };
@@ -1038,29 +1778,27 @@
                     fechasCalculadas = data.fechas;
                     if (data.gruposActivos) {
                         gruposActivos = data.gruposActivos;
-                        contadorGrupos = gruposActivos.length;
+                        contadorGrupos = data.contadorGrupos || gruposActivos.length;
                     }
                     if (data.nombresPorPuesto) {
                         nombresPorPuesto = data.nombresPorPuesto;
                     }
                     if (data.config) {
-                        document.getElementById('numGrupos').value = data.config.numGrupos || gruposActivos.length;
                         document.getElementById('totalPersonal').value = data.config.totalPersonal || 69;
                         document.getElementById('tipoJornada').value = data.config.tipoJornada || '24';
                         document.getElementById('fechaInicio').value = data.config.fechaInicio || '';
+                        document.getElementById('diasLibres').value = data.config.diasLibres || 3;
                     }
                     generarCamposPersonalOpcional();
                     for (let key in nombresPorPuesto) {
                         actualizarVistaNombres(key);
                         actualizarContadorGrupo(key);
                     }
-                    let resumenHTML = `<h3>📋 Distribución por Grupos (Restaurado)</h3>`;
-                    gruposGlobales.forEach(g => {
-                        resumenHTML += `<div class="item-grupo-resumen"><span><span style="color:var(--dorado)">●</span> <strong>${g.nombre}:</strong> ${g.cantidad} integrantes.</span><button class="btn-ver-personal" onclick="abrirDetalleGrupo(${g.id})">Ver</button></div>`;
-                    });
-                    document.getElementById('resumenDistribucion').innerHTML = resumenHTML;
+                    actualizarResumenYTabla();
                     alert("✅ Backup restaurado exitosamente.");
                     cerrarModals();
+                    guardarEnLocalStorage();
+                    actualizarBadges();
                 } else {
                     alert("❌ Formato de backup inválido.");
                 }
@@ -1210,8 +1948,12 @@
         if (event.target.classList.contains('modal-overlay')) cerrarModals();
     }
 
+    // ============ INICIALIZAR ============
+    inicializar();
+    
     console.log('📱 Aplicación PWA lista para instalar');
     console.log('📊 Sistema de Control de Guardias cargado correctamente');
+    console.log('💾 Datos guardados automáticamente en Local Storage');
 </script>
 </body>
 </html>
