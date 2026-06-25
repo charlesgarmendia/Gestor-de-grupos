@@ -1,0 +1,70 @@
+{
+  "name": "Suite Control de Guardias",
+  "short_name": "Control Guardias",
+  "description": "Sistema avanzado de control y planificación de guardias",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0a0a0a",
+  "background_color": "#0a0a0a",
+  "scope": "/",
+  "categories": ["productivity", "business", "utilities"],
+  "icons": [
+    {
+      "src": "gestor-logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "gestor-logo-512.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "gestor-logo-512.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "gestor-logo-512.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "gestor-logo-512.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nueva Planificación",
+      "short_name": "Planificar",
+      "description": "Crear una nueva planificación de guardias",
+      "url": "/index.html?action=new",
+      "icons": [
+        {
+          "src": "gestor-logo-512.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Ver Estadísticas",
+      "short_name": "Estadísticas",
+      "description": "Ver estadísticas de las guardias",
+      "url": "/index.html?action=stats",
+      "icons": [
+        {
+          "src": "gestor-logo-512.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

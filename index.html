@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Suite Definitiva de Control de Guardias</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Control Guardias">
+    <meta name="application-name" content="Control de Guardias">
+    <meta name="description" content="Sistema avanzado de control y planificación de guardias">
+    
+    <!-- PWA Icons -->
+    <link rel="icon" href="gestor-logo-512.png" type="image/png">
+    <link rel="apple-touch-icon" href="gestor-logo-512.png">
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('sw.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker registrado:', registration);
+                    })
+                    .catch(function(err) {
+                        console.log('Error al registrar ServiceWorker:', err);
+                    });
+            });
+        }
+    </script>
+    
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --bg-principal: #0a0a0a;
+            --bg-card: #181818;
+            --bg-input: #252525;
+            --texto-blanco: #f0f0f0;
+            --texto-gris: #b0b0b0;
+            --naranja: #ff6b00;
+            --dorado: #d4af37;
+            --borde: #333333;
+            --verde-guardia: #1b5e20;
+            --azul-libre: #0d47a1;
+            --rojo: #e53935;
+            --verde: #43a047;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-principal); color: var(--texto-blanco); padding: 15px; }
+        header { text-align: center; padding: 15px 0; border-bottom: 2px solid var(--dorado); margin-bottom: 25px; }
+        header h1 { color: var(--dorado); font-size: 28px; text-transform: uppercase; letter-spacing: 3px; }
+        header p { color: var(--texto-gris); font-size: 14px; }
+        .contenedor { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1400px; margin: 0 auto; }
+        @media (min-width: 1024px) { .contenedor { grid-template-columns: 450px 1fr; } }
+        .panel-config, .panel-resultado { background-color: var(--bg-card); border: 1px solid var(--borde); border-radius: 12px; padding: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.7); height: fit-content; }
+        .panel-config h2, .panel-resultado h2 { color: var(--naranja); font-size: 18px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        .grupo-control { margin-bottom: 14px; }
+        .grupo-control label { display: block; color: var(--texto-gris); font-size: 12px; margin-bottom: 4px; font-weight: 600; }
+        .grupo-control input, .grupo-control select { width: 100%; padding: 10px; background-color: var(--bg-input); border: 1px solid var(--borde); border-radius: 6px; color: var(--texto-blanco); font-size: 13px; transition: border 0.3s; }
+        .grupo-control input:focus, .grupo-control select:focus { outline: none; border-color: var(--naranja); }
+        
+        .seccion-opcional { border: 1px dashed var(--borde); border-radius: 8px; padding: 12px; margin-bottom: 15px; background-color: rgba(255, 107, 0, 0.02); }
+        .seccion-opcional-titulo { font-size: 13px; color: var(--dorado); cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+        .cuerpo-opcional { display: none; margin-top: 15px; }
+        .cuerpo-opcional.abierto { display: block; }
+        
+        .bloque-grupo-config { border: 1px solid #333; border-radius: 6px; padding: 10px; margin-bottom: 15px; background-color: rgba(0,0,0,0.3); position: relative; }
+        .bloque-grupo-config-titulo { font-size: 13px; color: var(--naranja); font-weight: bold; margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 3px; display: flex; justify-content: space-between; align-items: center; }
+        .bloque-grupo-config-titulo span { font-size: 12px; color: var(--texto-gris); font-weight: normal; }
+        .btn-grupo-accion { background: none; border: none; color: var(--texto-gris); cursor: pointer; font-size: 12px; padding: 4px 8px; border-radius: 4px; transition: 0.2s; }
+        .btn-grupo-accion:hover { background: rgba(255,255,255,0.1); }
+        .btn-grupo-accion.eliminar:hover { color: var(--rojo); background: rgba(229,57,53,0.2); }
+        .btn-grupo-accion.editar:hover { color: var(--dorado); }
+        
+        .input-nombre-dinamico {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 6px;
+            align-items: center;
+        }
+        .input-nombre-dinamico input {
+            flex: 1;
+            padding: 8px 10px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--borde);
+            border-radius: 4px;
+            color: var(--texto-blanco);
+            font-size: 13px;
+        }
+        .input-nombre-dinamico input:focus { outline: none; border-color: var(--naranja); }
+        .btn-agregar-nombre {
+            background: var(--naranja);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 36px;
+            transition: background 0.2s;
+        }
+        .btn-agregar-nombre:hover { background: #e05e00; }
+        .btn-eliminar-nombre {
+            background: transparent;
+            color: #ff4444;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .btn-eliminar-nombre:hover { background: rgba(255, 68, 68, 0.2); }
+        .btn-editar-nombre {
+            background: transparent;
+            color: var(--dorado);
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px 6px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .btn-editar-nombre:hover { background: rgba(212, 175, 55, 0.2); }
+        .contenedor-nombres { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+        .nombre-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-input);
+            padding: 4px 10px 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            border: 1px solid #444;
+            margin-right: 4px;
+            margin-bottom: 4px;
+            transition: 0.2s;
+        }
+        .nombre-tag:hover { border-color: var(--dorado); }
+        .nombre-tag .btn-eliminar-nombre { font-size: 14px; padding: 0 4px; }
+        
+        .btn-gestion-grupo {
+            background: #2a2a2a;
+            border: 1px solid var(--borde);
+            color: var(--texto-blanco);
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.2s;
+        }
+        .btn-gestion-grupo:hover { background: #3a3a3a; border-color: var(--naranja); }
+        .btn-gestion-grupo.agregar:hover { border-color: var(--verde); color: var(--verde); }
+        .btn-gestion-grupo.eliminar:hover { border-color: var(--rojo); color: var(--rojo); }
+        
+        button.btn-calcular { width: 100%; padding: 14px; background: linear-gradient(45deg, var(--naranja), #e05e00); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: transform 0.1s, box-shadow 0.3s; box-shadow: 0 4px 15px rgba(255, 107, 0, 0.3); }
+        button.btn-calcular:hover { transform: scale(1.02); box-shadow: 0 6px 20px rgba(255, 107, 0, 0.5); }
+        .resumen-distribucion { background: linear-gradient(135deg, #1e1e1e, #2a2a2a); border-left: 4px solid var(--dorado); padding: 15px; border-radius: 6px; margin-bottom: 20px; }
+        .item-grupo-resumen { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed #333; }
+        .btn-ver-personal { background: none; border: none; color: var(--naranja); cursor: pointer; font-size: 12px; text-decoration: underline; }
+        .contenedor-acciones-globales { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+        .btn-accion-secundario { background-color: var(--bg-input); border: 1px solid var(--borde); color: var(--texto-blanco); padding: 8px 14px; font-size: 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s, border-color 0.2s; }
+        .btn-accion-secundario:hover { background-color: #3a3a3a; border-color: var(--texto-gris); }
+        .tabla-responsiva { width: 100%; overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+        th { background-color: var(--bg-input); color: var(--dorado); padding: 12px; border-bottom: 2px solid var(--borde); }
+        td { padding: 12px; border-bottom: 1px solid var(--borde); }
+        tr:hover { background-color: rgba(255, 107, 0, 0.05); }
+        .badge-guardia { background-color: rgba(212, 175, 55, 0.2); color: var(--dorado); padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 12px; cursor: pointer; display: inline-block; }
+        .badge-guardia:hover { background-color: rgba(212, 175, 55, 0.4); }
+        .badge-libre { background-color: rgba(255, 107, 0, 0.15); color: var(--naranja); padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .badge-fecha { cursor: pointer; transition: all 0.2s; }
+        .badge-fecha:hover { background-color: rgba(212, 175, 55, 0.3); transform: scale(1.05); }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 1000; padding: 10px; }
+        .modal-overlay.activo { opacity: 1; pointer-events: auto; }
+        .modal-contenedor { background-color: var(--bg-card); border: 1px solid var(--dorado); border-radius: 16px; width: 100%; max-width: 750px; padding: 25px; box-shadow: 0 15px 40px rgba(0,0,0,0.9); transform: translateY(-20px); transition: transform 0.3s ease; max-height: 90vh; overflow-y: auto; }
+        .modal-overlay.activo .modal-contenedor { transform: translateY(0); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--borde); padding-bottom: 10px; }
+        .modal-header h3 { color: var(--dorado); font-size: 20px; }
+        .btn-cerrar { background: none; border: none; color: var(--texto-gris); cursor: pointer; font-size: 24px; }
+        .calendario-mes-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-top: 8px; }
+        .dias-semana-etiqueta { font-weight: bold; color: var(--texto-gris); font-size: 10px; padding: 4px; }
+        .dia-celda { background-color: var(--bg-input); padding: 6px 0; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+        .dia-celda:hover { transform: scale(1.08); box-shadow: 0 0 15px rgba(255,107,0,0.3); }
+        .dia-vacio { background: transparent; cursor: default; }
+        .dia-vacio:hover { transform: none; box-shadow: none; }
+        .dia-guardia { background-color: var(--verde-guardia) !important; color: white; font-weight: bold; }
+        .dia-libre { background-color: var(--azul-libre) !important; color: white; }
+        .leyenda-modal { display: flex; gap: 15px; margin-top: 15px; font-size: 11px; justify-content: center; flex-wrap: wrap; }
+        .lista-puestos-distribuidos { margin-top: 10px; }
+        .bloque-puesto { margin-bottom: 10px; background-color: var(--bg-input); padding: 10px; border-radius: 6px; border-left: 3px solid var(--naranja); }
+        .bloque-puesto-titulo { font-weight: bold; font-size: 13px; color: var(--dorado); margin-bottom: 4px; }
+        .bloque-puesto-nombres { font-size: 12px; color: var(--texto-blanco); word-break: break-word; }
+        
+        .panel-herramientas { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; border-top: 1px solid var(--borde); padding-top: 15px; }
+        .btn-herramienta { background: #2a2a2a; border: 1px solid var(--borde); color: var(--texto-blanco); padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
+        .btn-herramienta:hover { background: #3d3d3d; border-color: var(--naranja); }
+        .panel-estadisticas { background: #1a1a1a; border-radius: 8px; padding: 12px; margin-top: 10px; border: 1px solid #2a2a2a; }
+        .estadistica-item { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; border-bottom: 1px dotted #222; }
+        .detalle-fecha-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+        @media (max-width: 600px) { .detalle-fecha-grid { grid-template-columns: 1fr; } }
+        .card-detalle { background: var(--bg-input); padding: 15px; border-radius: 8px; border-left: 4px solid var(--dorado); }
+        .card-detalle h4 { color: var(--dorado); font-size: 14px; margin-bottom: 8px; }
+        .card-detalle ul { list-style: none; padding: 0; }
+        .card-detalle ul li { padding: 3px 0; font-size: 12px; border-bottom: 1px solid #333; }
+        .card-detalle .total { font-weight: bold; color: var(--naranja); margin-top: 8px; }
+        .nombre-item { display: inline-block; background: #2a2a2a; padding: 2px 10px; border-radius: 4px; margin: 2px 4px 2px 0; font-size: 12px; border: 1px solid #444; }
+        .nombre-item .btn-editar-nombre { font-size: 12px; padding: 0 2px; margin-left: 4px; }
+        
+        .modal-editar-nombre input { width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--borde); border-radius: 6px; color: var(--texto-blanco); font-size: 14px; }
+        .modal-editar-nombre input:focus { outline: none; border-color: var(--naranja); }
+        
+        .pwa-install-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border-top: 2px solid var(--dorado);
+            padding: 15px 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 999;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .pwa-install-banner.visible { display: flex; }
+        .pwa-install-banner p { font-size: 13px; color: var(--texto-gris); }
+        .pwa-install-banner .btn-instalar {
+            background: var(--naranja);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .pwa-install-banner .btn-instalar:hover { background: #e05e00; }
+        .pwa-install-banner .btn-cerrar-banner {
+            background: none;
+            border: none;
+            color: var(--texto-gris);
+            cursor: pointer;
+            font-size: 24px;
+        }
+        
+        @media (max-width: 600px) {
+            header h1 { font-size: 20px; }
+            .panel-config, .panel-resultado { padding: 12px; }
+            .contenedor-acciones-globales .btn-accion-secundario { font-size: 10px; padding: 6px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="pwa-install-banner" id="pwaBanner">
+    <p>📱 <strong>Instala esta aplicación</strong> para acceder sin conexión y desde tu escritorio</p>
+    <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn-instalar" onclick="instalarPWA()">Instalar</button>
+        <button class="btn-cerrar-banner" onclick="cerrarBannerPWA()">×</button>
+    </div>
+</div>
+
+<header>
+    <h1>📋 Suite Definitiva de Control de Guardias</h1>
+    <p>Planificación Avanzada | Gestión de Personal | Reportes | Calendario | Exportación</p>
+</header>
+
+<div class="contenedor">
+    <aside class="panel-config">
+        <h2><span class="material-icons">settings</span> Configuración</h2>
+        <div class="grupo-control"><label for="fechaInicio">📅 Fecha de Inicio del Rol</label><input type="date" id="fechaInicio"></div>
+        <div class="grupo-control">
+            <label>👥 Gestión de Grupos</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-gestion-grupo agregar" onclick="agregarGrupo()"><span class="material-icons" style="font-size:16px;">add</span> Agregar Grupo</button>
+                <button class="btn-gestion-grupo" onclick="renombrarGrupo()"><span class="material-icons" style="font-size:16px;">edit</span> Renombrar</button>
+            </div>
+        </div>
+        <div class="grupo-control"><label for="totalPersonal">🧑‍💼 Total Personal (Genérico)</label><input type="number" id="totalPersonal" value="69" min="1"></div>
+        <div class="grupo-control"><label for="tipoJornada">⏰ Tipo de Jornada</label>
+            <select id="tipoJornada"><option value="24">Guardia de 24 Horas</option><option value="12">Turnos de 12 Horas</option><option value="8">Turnos de 8 Horas</option></select>
+        </div>
+        <div class="grupo-control"><label for="diasLibres">🗓️ Días Libres Estimados (Ciclo)</label><input type="number" id="diasLibres" value="3" min="0"></div>
+        
+        <div class="seccion-opcional">
+            <div class="seccion-opcional-titulo" onclick="toggleOpcional()"><span>📝 Asignar Nombres por Grupo y Puesto</span><span class="material-icons" id="iconoOpcional">expand_more</span></div>
+            <div class="cuerpo-opcional" id="cuerpoOpcional">
+                <p style="font-size:11px; color:var(--texto-gris); margin-bottom:12px;">
+                    Agrega nombres individualmente con el botón <strong style="color:var(--naranja);">+</strong>. 
+                    <span style="color:var(--dorado);">Doble clic</span> en un nombre para editarlo.
+                </p>
+                <div id="contenedorCamposGrupos"></div>
+            </div>
+        </div>
+        <button class="btn-calcular" onclick="procesarDistribucion()">⚡ Generar Planificación Completa</button>
+
+        <div class="panel-herramientas">
+            <button class="btn-herramienta" onclick="abrirPanelReportes()"><span class="material-icons">assessment</span> Reportes</button>
+            <button class="btn-herramienta" onclick="abrirPanelEstadisticas()"><span class="material-icons">bar_chart</span> Estadísticas</button>
+            <button class="btn-herramienta" onclick="abrirPanelBackup()"><span class="material-icons">backup</span> Backup</button>
+            <button class="btn-herramienta" onclick="exportarExcel(true)" style="border-color: var(--dorado);"><span class="material-icons">table_chart</span> Exportar Excel</button>
+            <button class="btn-herramienta" onclick="exportarPDF()" style="border-color: #ff4444;"><span class="material-icons">picture_as_pdf</span> Exportar PDF</button>
+            <button class="btn-herramienta" onclick="exportarEstadisticas()" style="border-color: #2196f3;"><span class="material-icons">download</span> Descargar Stats</button>
+        </div>
+    </aside>
+
+    <main class="panel-resultado">
+        <h2><span class="material-icons">calendar_month</span> Distribución y Roles</h2>
+        <div id="resumenDistribucion" class="resumen-distribucion"><p>⚙️ Configura los parámetros y presiona <strong>"Generar Planificación Completa"</strong>.</p></div>
+        <div class="tabla-responsiva">
+            <table id="tablaCalendario"><thead><tr><th>Fecha / Día</th><th>Grupo de Guardia</th><th>Personal Activo</th><th>Grupos Libres</th></tr></thead><tbody></tbody></table>
+        </div>
+    </main>
+</div>
+
+<!-- MODALES -->
+<div class="modal-overlay" id="modalCalendario"><div class="modal-contenedor">
+    <div class="modal-header"><h3 id="modalTitulo">Calendario Mensual</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
+    <div id="modalSubtitulo" style="color: var(--texto-gris); font-size: 13px; margin-bottom: 12px;"></div>
+    <div class="calendario-mes-grid"><div class="dias-semana-etiqueta">Do</div><div class="dias-semana-etiqueta">Lu</div><div class="dias-semana-etiqueta">Ma</div><div class="dias-semana-etiqueta">Mi</div><div class="dias-semana-etiqueta">Ju</div><div class="dias-semana-etiqueta">Vi</div><div class="dias-semana-etiqueta">Sá</div></div>
+    <div class="calendario-mes-grid" id="gridCalendarioMensual"></div>
+    <div class="leyenda-modal"><div style="display:flex; align-items:center; gap:5px;"><div style="width:12px; height:12px; background:var(--verde-guardia); border-radius:2px;"></div><span>Guardia</span></div><div style="display:flex; align-items:center; gap:5px;"><div style="width:12px; height:12px; background:var(--azul-libre); border-radius:2px;"></div><span>Libre</span></div></div>
+    <div class="seccion-separador-modal"><h4 style="color: var(--naranja); font-size: 14px; margin-bottom: 10px;">👤 Personal del Grupo</h4><div class="lista-puestos-distribuidos" id="contenedorListaPersonalIndividual"></div></div>
+</div></div>
+
+<div class="modal-overlay" id="modalVerTodos"><div class="modal-contenedor" style="max-width: 700px;">
+    <div class="modal-header"><h3>📊 Estructura General de Todos los Grupos</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
+    <div id="contenedorTodosLosGrupos" style="display: flex; flex-direction: column; gap: 15px;"></div>
+</div></div>
+
+<div class="modal-overlay" id="modalReportes"><div class="modal-contenedor" style="max-width: 750px;">
+    <div class="modal-header"><h3>📈 Panel de Reportes</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
+    <div id="contenidoReportes" style="font-size:13px; line-height:1.6;"></div>
+</div></div>
+
+<div class="modal-overlay" id="modalEstadisticas"><div class="modal-contenedor" style="max-width: 850px;">
+    <div class="modal-header"><h3>📊 Estadísticas de la Planificación</h3>
+        <div style="display:flex; gap:8px;">
+            <button class="btn-accion-secundario" onclick="exportarEstadisticas()" style="border-color:#2196f3;"><span class="material-icons" style="font-size:16px;">download</span> Descargar</button>
+            <button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button>
+        </div>
+    </div>
+    <div id="contenidoEstadisticas" class="panel-estadisticas"></div>
+</div></div>
+
+<div class="modal-overlay" id="modalBackup"><div class="modal-contenedor" style="max-width: 600px;">
+    <div class="modal-header"><h3>💾 Backup y Restauración</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
+    <div style="display:flex; flex-direction:column; gap:15px;">
+        <button class="btn-accion-secundario" onclick="backupDatos()" style="justify-content:center; width:100%; padding:12px; background:#2a2a2a;"><span class="material-icons">download</span> Descargar Backup (JSON)</button>
+        <div><label style="color:var(--texto-gris); font-size:13px;">Restaurar Backup</label><input type="file" id="fileInputBackup" accept=".json" style="width:100%; padding:8px; background:var(--bg-input); border:1px solid var(--borde); border-radius:6px; color:white;" onchange="restaurarBackup(event)"></div>
+        <p style="color:var(--texto-gris); font-size:11px;">El backup incluye: grupos, personal asignado, fechas, y configuración.</p>
+    </div>
+</div></div>
+
+<div class="modal-overlay" id="modalDetalleFecha"><div class="modal-contenedor" style="max-width: 850px;">
+    <div class="modal-header"><h3 id="modalDetalleTitulo">📅 Detalle de la Fecha</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
+    <div id="contenidoDetalleFecha"></div>
+</div></div>
+
+<div class="modal-overlay" id="modalEditarNombre"><div class="modal-contenedor" style="max-width: 450px;">
+    <div class="modal-header"><h3>✏️ Editar Nombre</h3><button class="btn-cerrar" onclick="cerrarModals()"><span class="material-icons">close</span></button></div>
+    <div class="modal-editar-nombre">
+        <label style="color:var(--texto-gris); font-size:13px;">Nombre actual: <span id="nombreActual" style="color:var(--texto-blanco);"></span></label>
+        <input type="text" id="inputNuevoNombre" placeholder="Ingrese el nuevo nombre..." style="margin-top:10px;">
+        <div style="display:flex; gap:10px; margin-top:15px;">
+            <button class="btn-calcular" onclick="guardarEdicionNombre()" style="width:auto; padding:10px 25px;">Guardar</button>
+            <button class="btn-accion-secundario" onclick="cerrarModals()" style="width:auto;">Cancelar</button>
+        </div>
+    </div>
+</div></div>
+
+<script>
+    // ============ VARIABLES GLOBALES ============
+    let gruposGlobales = [];
+    let fechasCalculadas = [];
+    let historialBackup = [];
+    let contadorGrupos = 4;
+    let editandoNombre = null;
+    let deferredPrompt;
+    
+    const puestosDisponibles = [
+        { id: "sp_general", etiqueta: "SP General" },
+        { id: "sp_despacho", etiqueta: "SP Despacho" },
+        { id: "op_despacho", etiqueta: "OP Despacho" },
+        { id: "op_atencion", etiqueta: "OP Atención" },
+        { id: "sp_video", etiqueta: "SP Video Vigilancia" },
+        { id: "op_video", etiqueta: "OP Video Vigilancia" },
+        { id: "op_cupa", etiqueta: "Operador de Cupa" },
+        { id: "op_tecnologia", etiqueta: "Operador de Tecnología" },
+        { id: "supervisor_sala", etiqueta: "Supervisor de Sala" }
+    ];
+    let nombresPorPuesto = {};
+    let gruposActivos = [];
+
+    document.getElementById('fechaInicio').valueAsDate = new Date();
+    inicializarGrupos();
+
+    // ============ INICIALIZACIÓN ============
+    function inicializarGrupos() {
+        const numInicial = 4;
+        gruposActivos = [];
+        for (let i = 0; i < numInicial; i++) {
+            gruposActivos.push({ id: i, nombre: `Grupo ${String.fromCharCode(65 + i)}` });
+        }
+        contadorGrupos = numInicial;
+        generarCamposPersonalOpcional();
+    }
+
+    // ============ GESTIÓN DE GRUPOS ============
+    function agregarGrupo() {
+        const letra = String.fromCharCode(65 + contadorGrupos);
+        gruposActivos.push({ id: contadorGrupos, nombre: `Grupo ${letra}` });
+        contadorGrupos++;
+        generarCamposPersonalOpcional();
+        document.getElementById('numGrupos').value = gruposActivos.length;
+    }
+
+    function eliminarGrupo(index) {
+        if (gruposActivos.length <= 1) { alert("Debe haber al menos un grupo."); return; }
+        if (!confirm(`¿Eliminar el grupo "${gruposActivos[index].nombre}"?`)) return;
+        gruposActivos.splice(index, 1);
+        gruposActivos.forEach((g, i) => g.id = i);
+        generarCamposPersonalOpcional();
+        document.getElementById('numGrupos').value = gruposActivos.length;
+    }
+
+    function renombrarGrupo() {
+        const nombres = gruposActivos.map((g, i) => `${i+1}. ${g.nombre}`).join('\n');
+        const idx = prompt(`Seleccione el número del grupo a renombrar:\n${nombres}`);
+        if (idx === null) return;
+        const num = parseInt(idx) - 1;
+        if (isNaN(num) || num < 0 || num >= gruposActivos.length) { alert("Número inválido."); return; }
+        const nuevoNombre = prompt(`Nuevo nombre para "${gruposActivos[num].nombre}":`, gruposActivos[num].nombre);
+        if (nuevoNombre && nuevoNombre.trim()) {
+            gruposActivos[num].nombre = nuevoNombre.trim();
+            generarCamposPersonalOpcional();
+        }
+    }
+
+    function renombrarGrupoEspecifico(index) {
+        const nuevoNombre = prompt(`Nuevo nombre para "${gruposActivos[index].nombre}":`, gruposActivos[index].nombre);
+        if (nuevoNombre && nuevoNombre.trim()) {
+            gruposActivos[index].nombre = nuevoNombre.trim();
+            generarCamposPersonalOpcional();
+        }
+    }
+
+    function toggleOpcional() {
+        const cuerpo = document.getElementById('cuerpoOpcional');
+        const icono = document.getElementById('iconoOpcional');
+        cuerpo.classList.toggle('abierto');
+        icono.innerText = cuerpo.classList.contains('abierto') ? 'expand_less' : 'expand_more';
+    }
+
+    // ============ GENERAR CAMPOS DE PERSONAL ============
+    function generarCamposPersonalOpcional() {
+        const contenedor = document.getElementById('contenedorCamposGrupos');
+        contenedor.innerHTML = '';
+        nombresPorPuesto = {};
+
+        gruposActivos.forEach((grupo, i) => {
+            let htmlBloque = `
+                <div class="bloque-grupo-config" id="grupoBloque_${i}">
+                    <div class="bloque-grupo-config-titulo">
+                        ${grupo.nombre}
+                        <span>
+                            Total: <span id="contador_${i}">0</span> personas
+                            <button class="btn-grupo-accion editar" onclick="renombrarGrupoEspecifico(${i})" title="Renombrar grupo">✏️</button>
+                            <button class="btn-grupo-accion eliminar" onclick="eliminarGrupo(${i})" title="Eliminar grupo">🗑️</button>
+                        </span>
+                    </div>
+            `;
+            
+            puestosDisponibles.forEach(puesto => {
+                const key = `${i}_${puesto.id}`;
+                nombresPorPuesto[key] = [];
+                htmlBloque += `
+                    <div style="margin-bottom:10px; border-left: 2px solid #444; padding-left: 10px;">
+                        <label style="color:var(--texto-gris); font-size:12px; font-weight:600;">${puesto.etiqueta}</label>
+                        <div class="contenedor-nombres" id="contenedor_${key}"></div>
+                        <div class="input-nombre-dinamico">
+                            <input type="text" id="input_${key}" placeholder="Nombre completo..." onkeypress="if(event.key==='Enter') agregarNombre('${key}')">
+                            <button class="btn-agregar-nombre" onclick="agregarNombre('${key}')" title="Agregar persona">+</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            htmlBloque += `</div>`;
+            contenedor.insertAdjacentHTML('beforeend', htmlBloque);
+        });
+    }
+
+    // ============ GESTIÓN DE NOMBRES ============
+    function agregarNombre(key) {
+        const input = document.getElementById(`input_${key}`);
+        if (!input) return;
+        const nombre = input.value.trim();
+        if (!nombre) { alert("Por favor ingresa un nombre."); return; }
+        if (nombresPorPuesto[key].includes(nombre)) { alert("Este nombre ya fue agregado."); return; }
+        nombresPorPuesto[key].push(nombre);
+        input.value = '';
+        actualizarVistaNombres(key);
+        actualizarContadorGrupo(key);
+    }
+
+    function eliminarNombre(key, index) {
+        if (!confirm(`¿Eliminar a "${nombresPorPuesto[key][index]}"?`)) return;
+        nombresPorPuesto[key].splice(index, 1);
+        actualizarVistaNombres(key);
+        actualizarContadorGrupo(key);
+    }
+
+    function editarNombre(key, index) {
+        editandoNombre = { key, index, nombre: nombresPorPuesto[key][index] };
+        document.getElementById('nombreActual').textContent = nombresPorPuesto[key][index];
+        document.getElementById('inputNuevoNombre').value = nombresPorPuesto[key][index];
+        document.getElementById('modalEditarNombre').classList.add('activo');
+        document.getElementById('inputNuevoNombre').focus();
+        document.getElementById('inputNuevoNombre').select();
+    }
+
+    function guardarEdicionNombre() {
+        if (!editandoNombre) return;
+        const nuevoNombre = document.getElementById('inputNuevoNombre').value.trim();
+        if (!nuevoNombre) { alert("El nombre no puede estar vacío."); return; }
+        if (nuevoNombre !== editandoNombre.nombre && nombresPorPuesto[editandoNombre.key].includes(nuevoNombre)) {
+            alert("Este nombre ya existe en este puesto.");
+            return;
+        }
+        nombresPorPuesto[editandoNombre.key][editandoNombre.index] = nuevoNombre;
+        actualizarVistaNombres(editandoNombre.key);
+        actualizarContadorGrupo(editandoNombre.key);
+        cerrarModals();
+        editandoNombre = null;
+    }
+
+    function actualizarVistaNombres(key) {
+        const contenedor = document.getElementById(`contenedor_${key}`);
+        if (!contenedor) return;
+        contenedor.innerHTML = '';
+        nombresPorPuesto[key].forEach((nombre, idx) => {
+            const tag = document.createElement('span');
+            tag.className = 'nombre-tag';
+            tag.ondblclick = function() { editarNombre(key, idx); };
+            tag.innerHTML = `
+                ${nombre}
+                <button class="btn-editar-nombre" onclick="editarNombre('${key}', ${idx})" title="Editar nombre">✏️</button>
+                <button class="btn-eliminar-nombre" onclick="eliminarNombre('${key}', ${idx})" title="Eliminar">×</button>
+            `;
+            contenedor.appendChild(tag);
+        });
+    }
+
+    function actualizarContadorGrupo(key) {
+        const partes = key.split('_');
+        const grupoIndex = parseInt(partes[0]);
+        const contadorElement = document.getElementById(`contador_${grupoIndex}`);
+        if (!contadorElement) return;
+        let total = 0;
+        puestosDisponibles.forEach(puesto => {
+            const k = `${grupoIndex}_${puesto.id}`;
+            total += nombresPorPuesto[k] ? nombresPorPuesto[k].length : 0;
+        });
+        contadorElement.textContent = total;
+    }
+
+    function obtenerNombresDesdeAlmacenamiento() {
+        const resultado = [];
+        gruposActivos.forEach((grupo, i) => {
+            const grupoData = {
+                id: i,
+                nombre: grupo.nombre,
+                cantidad: 0,
+                integrantes: {}
+            };
+            puestosDisponibles.forEach(puesto => {
+                grupoData.integrantes[puesto.etiqueta] = [];
+            });
+            
+            puestosDisponibles.forEach(puesto => {
+                const key = `${i}_${puesto.id}`;
+                if (nombresPorPuesto[key] && nombresPorPuesto[key].length > 0) {
+                    grupoData.integrantes[puesto.etiqueta] = [...nombresPorPuesto[key]];
+                    grupoData.cantidad += nombresPorPuesto[key].length;
+                }
+            });
+            resultado.push(grupoData);
+        });
+        return resultado;
+    }
+
+    // ============ PROCESAR DISTRIBUCIÓN ============
+    function procesarDistribucion() {
+        const numGrupos = gruposActivos.length;
+        const totalPersonalGenerico = parseInt(document.getElementById('totalPersonal').value);
+        const fechaStr = document.getElementById('fechaInicio').value;
+        if (numGrupos <= 0) { alert("Debe haber al menos un grupo."); return; }
+
+        let gruposDesdeAlmacenamiento = obtenerNombresDesdeAlmacenamiento();
+        let hayNombresManuales = gruposDesdeAlmacenamiento.some(g => g.cantidad > 0);
+
+        if (hayNombresManuales) {
+            gruposGlobales = gruposDesdeAlmacenamiento;
+        } else {
+            gruposGlobales = [];
+            const basePorGrupo = Math.floor(totalPersonalGenerico / numGrupos);
+            const residuo = totalPersonalGenerico % numGrupos;
+            gruposActivos.forEach((grupo, i) => {
+                let miembros = basePorGrupo + (i < residuo ? 1 : 0);
+                let grupoData = {
+                    id: i,
+                    nombre: grupo.nombre,
+                    cantidad: miembros,
+                    integrantes: {}
+                };
+                puestosDisponibles.forEach(puesto => {
+                    grupoData.integrantes[puesto.etiqueta] = [];
+                });
+                for (let j = 1; j <= miembros; j++) {
+                    grupoData.integrantes["Personal General"]?.push(`Operador Nº ${j}`);
+                }
+                gruposGlobales.push(grupoData);
+            });
+        }
+
+        fechasCalculadas = [];
+        
+        let resumenHTML = `<h3>📋 Distribución por Grupos</h3>`;
+        gruposGlobales.forEach(g => {
+            resumenHTML += `<div class="item-grupo-resumen"><span><span style="color:var(--dorado)">●</span> <strong>${g.nombre}:</strong> ${g.cantidad} integrantes asignados.</span><button class="btn-ver-personal" onclick="abrirDetalleGrupo(${g.id})">Ver e Historial</button></div>`;
+        });
+        resumenHTML += `<div class="contenedor-acciones-globales">
+            <button class="btn-accion-secundario" onclick="abrirModalVerTodos()"><span class="material-icons" style="font-size:16px;">groups</span> Ver Todos los Grupos</button>
+            <button class="btn-accion-secundario" onclick="exportarExcel(false)" style="border-color: #2e7d32; color: #81c784;"><span class="material-icons" style="font-size:16px;">description</span> Descargar Grupos</button>
+            <button class="btn-accion-secundario" onclick="exportarExcel(true)" style="border-color: var(--dorado); color: var(--dorado);"><span class="material-icons" style="font-size:16px;">table_chart</span> Descargar Calendario</button>
+        </div>`;
+        document.getElementById('resumenDistribucion').innerHTML = resumenHTML;
+
+        const tbody = document.querySelector('#tablaCalendario tbody');
+        tbody.innerHTML = '';
+        let fechaIteracion = fechaStr ? new Date(fechaStr + 'T00:00:00') : new Date();
+        
+        for (let dia = 0; dia < 30; dia++) {
+            let indiceGuardia = dia % numGrupos;
+            let grupoEnGuardia = gruposGlobales[indiceGuardia];
+            let gruposLibres = gruposGlobales.filter((_, idx) => idx !== indiceGuardia).map(g => g.nombre).join(', ');
+            let opcionesFecha = { weekday: 'long', day: 'numeric', month: 'short' };
+            let fechaFormateada = fechaIteracion.toLocaleDateString('es-ES', opcionesFecha);
+            let fechaTexto = fechaIteracion.toLocaleDateString('es-ES', { day: 'numeric', month: '2-digit', year: 'numeric' });
+            
+            fechasCalculadas.push({
+                fechaObj: new Date(fechaIteracion),
+                fechaTexto: fechaTexto,
+                grupoGuardiaId: grupoEnGuardia.id,
+                grupoGuardiaNombre: grupoEnGuardia.nombre,
+                personalActivo: grupoEnGuardia.cantidad,
+                gruposLibres: gruposLibres || 'Ninguno'
+            });
+
+            let fila = document.createElement('tr');
+            fila.innerHTML = `
+                <td style="text-transform: capitalize;"><strong class="badge-fecha" onclick="verDetalleFecha('${fechaTexto}')">${fechaFormateada}</strong></td>
+                <td><span class="badge-guardia" onclick="abrirDetalleGrupo(${grupoEnGuardia.id})">${grupoEnGuardia.nombre}</span></td>
+                <td>${grupoEnGuardia.cantidad} Activos</td>
+                <td><span class="badge-libre">${gruposLibres || 'Ninguno'}</span></td>
+            `;
+            tbody.appendChild(fila);
+            fechaIteracion.setDate(fechaIteracion.getDate() + 1);
+        }
+
+        historialBackup.push({ fecha: new Date().toISOString(), data: JSON.stringify(gruposGlobales) });
+    }
+
+    // ============ VER DETALLE DE FECHA ============
+    function verDetalleFecha(fechaTexto) {
+        const fechaData = fechasCalculadas.find(f => f.fechaTexto === fechaTexto);
+        if (!fechaData) { alert("No se encontró información para esta fecha."); return; }
+        
+        const grupoGuardia = gruposGlobales.find(g => g.id === fechaData.grupoGuardiaId);
+        const gruposLibres = gruposGlobales.filter(g => g.id !== fechaData.grupoGuardiaId);
+        
+        let totalPersonal = 0;
+        let totalPersonalLibre = 0;
+        gruposGlobales.forEach(g => { totalPersonal += g.cantidad; });
+        gruposLibres.forEach(g => { totalPersonalLibre += g.cantidad; });
+        let capacidadOperativa = Math.round((fechaData.personalActivo / totalPersonal) * 100);
+
+        document.getElementById('modalDetalleTitulo').innerHTML = `📅 Detalle: ${fechaTexto}`;
+        
+        let html = `
+            <div class="detalle-fecha-grid">
+                <div class="card-detalle" style="border-left-color: var(--verde-guardia);">
+                    <h4>🟢 GRUPO DE GUARDIA</h4>
+                    <p style="font-size:18px; font-weight:bold; color:var(--dorado);">${grupoGuardia ? grupoGuardia.nombre : 'No asignado'}</p>
+                    <p style="font-size:13px; color:var(--texto-gris);">Personal activo: <strong>${fechaData.personalActivo}</strong> personas</p>
+                    <div style="margin-top:10px;">
+                        <button class="btn-accion-secundario" onclick="abrirDetalleGrupo(${grupoGuardia ? grupoGuardia.id : 0})" style="border-color: var(--dorado);">
+                            <span class="material-icons" style="font-size:16px;">visibility</span> Ver Estructura Completa
+                        </button>
+                    </div>
+                </div>
+                <div class="card-detalle" style="border-left-color: var(--azul-libre);">
+                    <h4>🔵 GRUPOS LIBRES</h4>
+                    ${gruposLibres.length > 0 ? gruposLibres.map(g => `<p style="font-size:13px;">• ${g.nombre} (${g.cantidad} personas)</p>`).join('') : '<p style="font-size:13px; color:var(--texto-gris);">Ningún grupo libre</p>'}
+                    <div class="total">Total personal libre: ${totalPersonalLibre} personas</div>
+                </div>
+            </div>
+            <div class="detalle-fecha-grid" style="margin-top:15px;">
+                <div class="card-detalle" style="border-left-color: var(--naranja);">
+                    <h4>📊 CAPACIDAD OPERATIVA</h4>
+                    <p style="font-size:28px; font-weight:bold; color:${capacidadOperativa > 60 ? '#4caf50' : '#ff6b00'};">${capacidadOperativa}%</p>
+                    <p style="font-size:12px; color:var(--texto-gris);">${capacidadOperativa > 60 ? '✅ Capacidad óptima' : '⚠️ Capacidad reducida'}</p>
+                    <p style="font-size:12px; color:var(--texto-gris);">${fechaData.personalActivo} de ${totalPersonal} total</p>
+                </div>
+                <div class="card-detalle" style="border-left-color: #4a148c;">
+                    <h4>📋 RESUMEN DEL DÍA</h4>
+                    <p style="font-size:13px;"><strong>Fecha:</strong> ${fechaTexto}</p>
+                    <p style="font-size:13px;"><strong>Grupo activo:</strong> ${grupoGuardia ? grupoGuardia.nombre : '--'}</p>
+                    <p style="font-size:13px;"><strong>Personal activo:</strong> ${fechaData.personalActivo}</p>
+                    <p style="font-size:13px;"><strong>Personal libre:</strong> ${totalPersonalLibre}</p>
+                </div>
+            </div>
+        `;
+        
+        if (grupoGuardia) {
+            html += `<div style="margin-top:15px; border-top:1px solid var(--borde); padding-top:15px;">
+                <h4 style="color:var(--dorado); font-size:15px;">👤 PERSONAL DE GUARDIA - ${grupoGuardia.nombre}</h4>
+                <div style="background:var(--bg-input); padding:12px; border-radius:8px; margin-top:8px;">`;
+            
+            let tienePersonal = false;
+            for (let puesto in grupoGuardia.integrantes) {
+                if (grupoGuardia.integrantes[puesto].length > 0) {
+                    tienePersonal = true;
+                    html += `<div style="margin-bottom:8px;">
+                        <div style="color:var(--naranja); font-weight:bold; font-size:13px;">📌 ${puesto} (${grupoGuardia.integrantes[puesto].length})</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">`;
+                    grupoGuardia.integrantes[puesto].forEach(nombre => {
+                        html += `<span class="nombre-item">👤 ${nombre}</span>`;
+                    });
+                    html += `</div></div>`;
+                }
+            }
+            if (!tienePersonal) {
+                html += '<p style="font-size:13px; color:var(--texto-gris);">No hay personal asignado a este grupo.</p>';
+            }
+            html += `</div></div>`;
+        }
+
+        document.getElementById('contenidoDetalleFecha').innerHTML = html;
+        document.getElementById('modalDetalleFecha').classList.add('activo');
+    }
+
+    // ============ FUNCIONES DE MODALES ============
+    function abrirDetalleGrupo(grupoId) {
+        if (gruposGlobales.length === 0 || grupoId === undefined) return;
+        const grupoSeleccionado = gruposGlobales[grupoId];
+        if (!grupoSeleccionado) return;
+        const numGrupos = gruposGlobales.length;
+        const fechaBase = document.getElementById('fechaInicio').value ? new Date(document.getElementById('fechaInicio').value + 'T00:00:00') : new Date();
+        const año = fechaBase.getFullYear();
+        const mes = fechaBase.getMonth();
+        const nombresMeses = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+        document.getElementById('modalTitulo').innerText = `📅 Gestión: ${grupoSeleccionado.nombre}`;
+        document.getElementById('modalSubtitulo').innerText = `${nombresMeses[mes]} ${año} — Calendario de guardias y asignaciones.`;
+        
+        const primerDiaMes = new Date(año, mes, 1).getDay();
+        const totalDiasMes = new Date(año, mes + 1, 0).getDate();
+        const gridContainer = document.getElementById('gridCalendarioMensual');
+        gridContainer.innerHTML = '';
+        for (let i = 0; i < primerDiaMes; i++) {
+            let celdaVacia = document.createElement('div');
+            celdaVacia.className = 'dia-celda dia-vacio';
+            gridContainer.appendChild(celdaVacia);
+        }
+        for (let dia = 1; dia <= totalDiasMes; dia++) {
+            let celdaDia = document.createElement('div');
+            celdaDia.className = 'dia-celda';
+            celdaDia.innerText = dia;
+            let fechaActualCelda = new Date(año, mes, dia);
+            let diferenciaDias = Math.floor((fechaActualCelda - fechaBase) / (1000 * 60 * 60 * 24));
+            let indiceGrupoGuardia = diferenciaDias % numGrupos;
+            if (indiceGrupoGuardia < 0) indiceGrupoGuardia += numGrupos;
+            if (indiceGrupoGuardia === grupoSeleccionado.id) {
+                celdaDia.classList.add('dia-guardia');
+                const fechaStr = fechaActualCelda.toLocaleDateString('es-ES', { day: 'numeric', month: '2-digit', year: 'numeric' });
+                celdaDia.onclick = function() { verDetalleFecha(fechaStr); };
+            } else {
+                celdaDia.classList.add('dia-libre');
+            }
+            gridContainer.appendChild(celdaDia);
+        }
+
+        const contenedorPersonal = document.getElementById('contenedorListaPersonalIndividual');
+        contenedorPersonal.innerHTML = '';
+        let tienePersonal = false;
+        for (let puesto in grupoSeleccionado.integrantes) {
+            if (grupoSeleccionado.integrantes[puesto].length > 0) {
+                tienePersonal = true;
+                let bloque = document.createElement('div');
+                bloque.className = 'bloque-puesto';
+                bloque.innerHTML = `<div class="bloque-puesto-titulo">${puesto} (${grupoSeleccionado.integrantes[puesto].length})</div><div class="bloque-puesto-nombres">${grupoSeleccionado.integrantes[puesto].join(', ')}</div>`;
+                contenedorPersonal.appendChild(bloque);
+            }
+        }
+        if(!tienePersonal) contenedorPersonal.innerHTML = '<p style="font-size:12px; color:var(--texto-gris);">No hay integrantes registrados.</p>';
+        document.getElementById('modalCalendario').classList.add('activo');
+    }
+
+    function abrirModalVerTodos() {
+        if(gruposGlobales.length === 0) { alert("Primero debes generar una planificación."); return; }
+        const contenedor = document.getElementById('contenedorTodosLosGrupos');
+        contenedor.innerHTML = '';
+        gruposGlobales.forEach(grupo => {
+            let contenedorGrupo = document.createElement('div');
+            contenedorGrupo.style.backgroundColor = 'rgba(255,255,255,0.03)';
+            contenedorGrupo.style.padding = '12px';
+            contenedorGrupo.style.borderRadius = '8px';
+            contenedorGrupo.style.border = '1px solid #333';
+            let titulo = `<h4 style="color:var(--dorado); font-size:14px; margin-bottom:8px; border-bottom:1px solid #444; padding-bottom:4px;">${grupo.nombre} — Total: ${grupo.cantidad}</h4>`;
+            let cuerpoCargos = '';
+            for(let puesto in grupo.integrantes) {
+                if(grupo.integrantes[puesto].length > 0) {
+                    cuerpoCargos += `<div style="margin-bottom:6px; font-size:12px;"><strong style="color:var(--naranja);">${puesto}:</strong> <span style="color:var(--texto-blanco);">${grupo.integrantes[puesto].join(', ')}</span></div>`;
+                }
+            }
+            contenedorGrupo.innerHTML = titulo + (cuerpoCargos || '<span style="font-size:11px; color:var(--texto-gris);">Sin integrantes asignados.</span>');
+            contenedor.appendChild(contenedorGrupo);
+        });
+        document.getElementById('modalVerTodos').classList.add('activo');
+    }
+
+    // ============ REPORTES Y ESTADÍSTICAS ============
+    function abrirPanelReportes() {
+        if(gruposGlobales.length === 0) { alert("Genera una planificación primero."); return; }
+        let html = `<h4 style="color:var(--dorado);">📋 Reporte de Carga por Grupo</h4>`;
+        let totalGeneral = 0;
+        gruposGlobales.forEach(g => {
+            totalGeneral += g.cantidad;
+            html += `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #333; padding:4px 0;"><strong>${g.nombre}</strong><span>${g.cantidad} integrantes</span></div>`;
+        });
+        html += `<div style="display:flex; justify-content:space-between; border-bottom:2px solid var(--dorado); padding:4px 0; font-weight:bold;"><span>TOTAL</span><span>${totalGeneral} personas</span></div>`;
+        html += `<h4 style="color:var(--dorado); margin-top:15px;">📅 Días de Guardia (Primera Semana)</h4>`;
+        fechasCalculadas.slice(0, 7).forEach(f => {
+            let grupo = gruposGlobales.find(g => g.id === f.grupoGuardiaId);
+            html += `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #222; padding:3px 0; font-size:12px;"><span>${f.fechaTexto}</span><span style="color:var(--dorado);">${grupo ? grupo.nombre : '--'} (${f.personalActivo} activos)</span></div>`;
+        });
+        document.getElementById('contenidoReportes').innerHTML = html;
+        document.getElementById('modalReportes').classList.add('activo');
+    }
+
+    function abrirPanelEstadisticas() {
+        if(gruposGlobales.length === 0) { alert("Genera una planificación primero."); return; }
+        let totalPersonal = 0;
+        let distribucionCargos = {};
+        gruposGlobales.forEach(g => {
+            totalPersonal += g.cantidad;
+            for(let puesto in g.integrantes) {
+                if(g.integrantes[puesto].length > 0) {
+                    distribucionCargos[puesto] = (distribucionCargos[puesto] || 0) + g.integrantes[puesto].length;
+                }
+            }
+        });
+        
+        let html = `<h4 style="color:var(--dorado);">📊 ESTADÍSTICAS GENERALES</h4>
+            <div class="estadistica-item"><span>👥 Total Personal</span><strong>${totalPersonal}</strong></div>
+            <div class="estadistica-item"><span>📊 Grupos</span><strong>${gruposGlobales.length}</strong></div>
+            <div class="estadistica-item"><span>📅 Días planificados</span><strong>${fechasCalculadas.length}</strong></div>
+            <div style="margin-top:10px; font-weight:bold; color:var(--dorado);">Distribución por Cargo</div>`;
+        for(let cargo in distribucionCargos) {
+            html += `<div class="estadistica-item"><span>${cargo}</span><strong>${distribucionCargos[cargo]}</strong></div>`;
+        }
+        
+        html += `<div style="margin-top:15px; font-weight:bold; color:var(--dorado);">📅 DETALLE POR FECHA</div>
+            <div style="max-height:400px; overflow-y:auto; margin-top:5px;">`;
+        
+        fechasCalculadas.slice(0, 15).forEach(f => {
+            const grupoGuardia = gruposGlobales.find(g => g.id === f.grupoGuardiaId);
+            const gruposLibres = gruposGlobales.filter(g => g.id !== f.grupoGuardiaId);
+            let totalLibres = 0;
+            gruposLibres.forEach(g => { totalLibres += g.cantidad; });
+            
+            let nombresGuardia = [];
+            if (grupoGuardia) {
+                for (let puesto in grupoGuardia.integrantes) {
+                    if (grupoGuardia.integrantes[puesto].length > 0) {
+                        grupoGuardia.integrantes[puesto].forEach(n => nombresGuardia.push(n));
+                    }
+                }
+            }
+            
+            html += `<div style="border:1px solid #333; border-radius:6px; padding:10px; margin-bottom:8px; background:rgba(255,255,255,0.02);">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:5px;">
+                    <span style="font-weight:bold; color:var(--dorado);">📆 ${f.fechaTexto}</span>
+                    <span style="color:var(--verde-guardia);">🟢 Guardia: ${grupoGuardia ? grupoGuardia.nombre : '--'} (${f.personalActivo})</span>
+                    <span style="color:var(--azul-libre);">🔵 Libre: ${totalLibres} personas</span>
+                </div>
+                <div style="margin-top:5px; font-size:12px; color:var(--texto-gris);">
+                    <strong style="color:var(--texto-blanco);">👤 Personal de guardia:</strong>
+                    ${nombresGuardia.length > 0 ? nombresGuardia.map(n => `<span class="nombre-item">${n}</span>`).join(' ') : '<span style="color:#666;">Sin personal asignado</span>'}
+                </div>
+                <div style="font-size:11px; color:var(--texto-gris); margin-top:3px;">
+                    <strong>Grupos libres:</strong> ${gruposLibres.map(g => g.nombre).join(', ') || 'Ninguno'}
+                </div>
+            </div>`;
+        });
+        html += `</div>`;
+        
+        document.getElementById('contenidoEstadisticas').innerHTML = html;
+        document.getElementById('modalEstadisticas').classList.add('activo');
+    }
+
+    // ============ EXPORTAR ESTADÍSTICAS ============
+    function exportarEstadisticas() {
+        if(gruposGlobales.length === 0) { alert("Debe generar una planificación primero."); return; }
+        
+        let contenido = document.createElement('div');
+        contenido.style.padding = '20px';
+        contenido.style.background = 'white';
+        contenido.style.color = 'black';
+        contenido.style.fontFamily = 'Arial, sans-serif';
+        
+        let html = `<h1 style="text-align:center; color:#d4af37;">📊 Estadísticas de Guardias</h1>
+            <p style="text-align:center;">Fecha de generación: ${new Date().toLocaleDateString('es-ES')}</p>
+            <hr style="border:1px solid #d4af37;">`;
+        
+        let totalPersonal = 0;
+        gruposGlobales.forEach(g => { totalPersonal += g.cantidad; });
+        html += `<h2 style="color:#d4af37;">Resumen General</h2>
+            <p><strong>Total Personal:</strong> ${totalPersonal}</p>
+            <p><strong>Número de Grupos:</strong> ${gruposGlobales.length}</p>
+            <p><strong>Días Planificados:</strong> ${fechasCalculadas.length}</p>`;
+        
+        let distribucionCargos = {};
+        gruposGlobales.forEach(g => {
+            for(let puesto in g.integrantes) {
+                if(g.integrantes[puesto].length > 0) {
+                    distribucionCargos[puesto] = (distribucionCargos[puesto] || 0) + g.integrantes[puesto].length;
+                }
+            }
+        });
+        html += `<h2 style="color:#d4af37;">Distribución por Cargo</h2>`;
+        for(let cargo in distribucionCargos) {
+            html += `<p><strong>${cargo}:</strong> ${distribucionCargos[cargo]} personas</p>`;
+        }
+        
+        html += `<h2 style="color:#d4af37;">Detalle por Fecha</h2>
+            <table border="1" style="width:100%; border-collapse:collapse; font-size:11px;">
+                <tr style="background:#d4af37; color:white;"><th>Fecha</th><th>Grupo Guardia</th><th>Personal Activo</th><th>Personal Libre</th><th>Personal de Guardia</th></tr>`;
+        fechasCalculadas.slice(0, 15).forEach(f => {
+            const grupoGuardia = gruposGlobales.find(g => g.id === f.grupoGuardiaId);
+            const gruposLibres = gruposGlobales.filter(g => g.id !== f.grupoGuardiaId);
+            let totalLibres = 0;
+            gruposLibres.forEach(g => { totalLibres += g.cantidad; });
+            let nombresGuardia = [];
+            if (grupoGuardia) {
+                for (let puesto in grupoGuardia.integrantes) {
+                    if (grupoGuardia.integrantes[puesto].length > 0) {
+                        grupoGuardia.integrantes[puesto].forEach(n => nombresGuardia.push(n));
+                    }
+                }
+            }
+            html += `<tr>
+                <td>${f.fechaTexto}</td>
+                <td>${grupoGuardia ? grupoGuardia.nombre : '--'}</td>
+                <td>${f.personalActivo}</td>
+                <td>${totalLibres}</td>
+                <td>${nombresGuardia.join(', ')}</td>
+            </tr>`;
+        });
+        html += `</table>`;
+        
+        contenido.innerHTML = html;
+        document.body.appendChild(contenido);
+        
+        html2pdf().from(contenido).set({
+            margin: 10,
+            filename: `Estadisticas_Guardias_${new Date().toISOString().slice(0,10)}.pdf`,
+            html2canvas: { scale: 2, letterRendering: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+        }).save().then(() => {
+            document.body.removeChild(contenido);
+        });
+    }
+
+    // ============ BACKUP Y RESTAURACIÓN ============
+    function abrirPanelBackup() {
+        document.getElementById('modalBackup').classList.add('activo');
+    }
+
+    function backupDatos() {
+        if(gruposGlobales.length === 0) { alert("No hay datos para respaldar."); return; }
+        const data = {
+            grupos: gruposGlobales,
+            fechas: fechasCalculadas,
+            gruposActivos: gruposActivos,
+            nombresPorPuesto: nombresPorPuesto,
+            config: {
+                numGrupos: gruposActivos.length,
+                totalPersonal: document.getElementById('totalPersonal').value,
+                tipoJornada: document.getElementById('tipoJornada').value,
+                fechaInicio: document.getElementById('fechaInicio').value
+            },
+            timestamp: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `backup_guardias_${new Date().toISOString().slice(0,10)}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
+
+    function restaurarBackup(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (data.grupos && data.fechas) {
+                    gruposGlobales = data.grupos;
+                    fechasCalculadas = data.fechas;
+                    if (data.gruposActivos) {
+                        gruposActivos = data.gruposActivos;
+                        contadorGrupos = gruposActivos.length;
+                    }
+                    if (data.nombresPorPuesto) {
+                        nombresPorPuesto = data.nombresPorPuesto;
+                    }
+                    if (data.config) {
+                        document.getElementById('numGrupos').value = data.config.numGrupos || gruposActivos.length;
+                        document.getElementById('totalPersonal').value = data.config.totalPersonal || 69;
+                        document.getElementById('tipoJornada').value = data.config.tipoJornada || '24';
+                        document.getElementById('fechaInicio').value = data.config.fechaInicio || '';
+                    }
+                    generarCamposPersonalOpcional();
+                    for (let key in nombresPorPuesto) {
+                        actualizarVistaNombres(key);
+                        actualizarContadorGrupo(key);
+                    }
+                    let resumenHTML = `<h3>📋 Distribución por Grupos (Restaurado)</h3>`;
+                    gruposGlobales.forEach(g => {
+                        resumenHTML += `<div class="item-grupo-resumen"><span><span style="color:var(--dorado)">●</span> <strong>${g.nombre}:</strong> ${g.cantidad} integrantes.</span><button class="btn-ver-personal" onclick="abrirDetalleGrupo(${g.id})">Ver</button></div>`;
+                    });
+                    document.getElementById('resumenDistribucion').innerHTML = resumenHTML;
+                    alert("✅ Backup restaurado exitosamente.");
+                    cerrarModals();
+                } else {
+                    alert("❌ Formato de backup inválido.");
+                }
+            } catch(err) { alert("❌ Error al leer el archivo: " + err.message); }
+        };
+        reader.readAsText(file);
+    }
+
+    // ============ EXPORTAR EXCEL ============
+    function exportarExcel(incluirCalendario) {
+        if(gruposGlobales.length === 0) { alert("Debe generar la distribución antes de exportar."); return; }
+        let htmlTable = `<table border="1">`;
+        if (!incluirCalendario) {
+            htmlTable += `<thead><tr style="background-color: #1e1e1e; color: #d4af37;"><th>Grupo</th><th>Cargo / Puesto</th><th>Nombres del Personal</th></tr></thead><tbody>`;
+            gruposGlobales.forEach(g => {
+                for(let puesto in g.integrantes) {
+                    if(g.integrantes[puesto].length > 0) {
+                        g.integrantes[puesto].forEach(persona => {
+                            htmlTable += `<tr><td>${g.nombre}</td><td>${puesto}</td><td>${persona}</td></tr>`;
+                        });
+                    }
+                }
+            });
+            htmlTable += `</tbody>`;
+        } else {
+            if(fechasCalculadas.length === 0) { alert("No hay histórico de fechas mapeado."); return; }
+            htmlTable += `<thead><tr style="background-color: #1e1e1e; color: #d4af37;"><th>Grupo</th><th>Cargo</th><th>Nombre</th>`;
+            fechasCalculadas.slice(0, 15).forEach(f => { htmlTable += `<th>${f.fechaTexto}</th>`; });
+            htmlTable += `</tr></thead><tbody>`;
+            gruposGlobales.forEach(g => {
+                for(let puesto in g.integrantes) {
+                    if(g.integrantes[puesto].length > 0) {
+                        g.integrantes[puesto].forEach(persona => {
+                            htmlTable += `<tr><td><strong>${g.nombre}</strong></td><td>${puesto}</td><td>${persona}</td>`;
+                            fechasCalculadas.slice(0, 15).forEach(f => {
+                                if(f.grupoGuardiaId === g.id) htmlTable += `<td style="background:#c8e6c9; color:#256029; text-align:center; font-weight:bold;">GUARDIA</td>`;
+                                else htmlTable += `<td style="background:#bbdefb; color:#1565c0; text-align:center;">LIBRE</td>`;
+                            });
+                            htmlTable += `</tr>`;
+                        });
+                    }
+                }
+            });
+            htmlTable += `</tbody>`;
+        }
+        htmlTable += `</table>`;
+        const uri = 'data:application/vnd.ms-excel;base64,';
+        const template = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"></head><body>{table}</body></html>';
+        const base64 = function(s) { return window.btoa(unescape(encodeURIComponent(s))); };
+        const format = function(s, c) { return s.replace(/{(\w+)}/g, function(m, p) { return c[p]; }); };
+        const ctx = { worksheet: incluirCalendario ? 'Planificacion_Calendario' : 'Lista_Personal_Grupos', table: htmlTable };
+        const link = document.createElement("a");
+        link.download = incluirCalendario ? "Planificacion_Guardias_Calendario.xls" : "Estructura_Personal_Grupos.xls";
+        link.href = uri + base64(format(template, ctx));
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // ============ EXPORTAR PDF ============
+    function exportarPDF() {
+        if(gruposGlobales.length === 0) { alert("Debe generar la distribución antes de exportar."); return; }
+        let contenido = document.createElement('div');
+        contenido.style.padding = '20px';
+        contenido.style.background = 'white';
+        contenido.style.color = 'black';
+        contenido.style.fontFamily = 'Arial, sans-serif';
+        let html = `<h1 style="text-align:center; color:#d4af37;">📋 Reporte de Guardias</h1>
+            <p style="text-align:center;">Fecha de generación: ${new Date().toLocaleDateString('es-ES')}</p>
+            <hr style="border:1px solid #d4af37;">`;
+        html += `<h2 style="color:#d4af37;">Distribución de Grupos</h2>`;
+        gruposGlobales.forEach(g => {
+            html += `<p><strong>${g.nombre}:</strong> ${g.cantidad} integrantes</p>`;
+        });
+        html += `<h2 style="color:#d4af37;">Personal por Grupo y Cargo</h2>`;
+        gruposGlobales.forEach(g => {
+            html += `<h3 style="color:#ff6b00;">${g.nombre}</h3>`;
+            for(let puesto in g.integrantes) {
+                if(g.integrantes[puesto].length > 0) {
+                    html += `<p><strong>${puesto}:</strong> ${g.integrantes[puesto].join(', ')}</p>`;
+                }
+            }
+        });
+        html += `<h2 style="color:#d4af37;">Calendario de Guardias (Primera Semana)</h2>`;
+        html += `<table border="1" style="width:100%; border-collapse:collapse; font-size:12px;">
+            <tr style="background:#d4af37; color:white;"><th>Fecha</th><th>Grupo de Guardia</th><th>Personal Activo</th></tr>`;
+        fechasCalculadas.slice(0, 7).forEach(f => {
+            html += `<tr><td>${f.fechaTexto}</td><td>${f.grupoGuardiaNombre}</td><td>${f.personalActivo} activos</td></tr>`;
+        });
+        html += `</table>`;
+        contenido.innerHTML = html;
+        document.body.appendChild(contenido);
+        html2pdf().from(contenido).set({
+            margin: 10,
+            filename: `Reporte_Guardias_${new Date().toISOString().slice(0,10)}.pdf`,
+            html2canvas: { scale: 2, letterRendering: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).save().then(() => {
+            document.body.removeChild(contenido);
+        });
+    }
+
+    // ============ PWA FUNCTIONS ============
+    function instalarPWA() {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choiceResult) => {
+                if (choiceResult.outcome === 'accepted') {
+                    console.log('✅ Usuario aceptó la instalación');
+                    document.getElementById('pwaBanner').classList.remove('visible');
+                } else {
+                    console.log('❌ Usuario rechazó la instalación');
+                }
+                deferredPrompt = null;
+            });
+        }
+    }
+
+    function cerrarBannerPWA() {
+        document.getElementById('pwaBanner').classList.remove('visible');
+    }
+
+    // ============ EVENTOS PWA ============
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('pwaBanner').classList.add('visible');
+    });
+
+    window.addEventListener('appinstalled', () => {
+        document.getElementById('pwaBanner').classList.remove('visible');
+        console.log('✅ PWA instalada correctamente');
+    });
+
+    if (window.matchMedia('(display-mode: standalone)').matches || 
+        window.navigator.standalone === true) {
+        document.getElementById('pwaBanner').classList.remove('visible');
+    }
+
+    // ============ CERRAR MODALES ============
+    function cerrarModals() {
+        document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('activo'));
+        editandoNombre = null;
+    }
+
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal-overlay')) cerrarModals();
+    }
+
+    console.log('📱 Aplicación PWA lista para instalar');
+    console.log('📊 Sistema de Control de Guardias cargado correctamente');
+</script>
+</body>
+</html>
